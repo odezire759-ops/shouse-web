@@ -399,8 +399,12 @@ function sampleMonths(){
 /* ---------- สถานะ ---------- */
 const REG_FILE='ทะเบียนใบเสร็จ.json';
 const DEFAULT_ISSUER={nameTh:'',nameEn:'',addrTh:'',addrEn:'',tax:''};
+/* ค่าเริ่มต้นของอาคารแรก (S.House): ชื่อและที่อยู่ตามที่พิมพ์บนใบเสร็จ · เลขผู้เสียภาษีไม่ใส่ในโค้ดสาธารณะ — กรอกในหน้าตั้งค่า หรือเติมที่ PRESET_TAX_ID เอง */
+const PRESET_TAX_ID='';
+const PRESET_ISSUER={"nameTh": "นางจิตตานันท์ หล่อวิเชียรรุ่ง", "nameEn": "Mrs. Jittanun Lowichienrung", "addrTh": "161/1 ซอยสุขุมวิท81(ศิริพจน์) ถนนสุขุมวิท แขวงพระโขนงเหนือ เขตวัฒนา กรุงเทพมหานคร 10260", "addrEn": "161/1 Soi Sukhumvit81 (Siripot) Sukhumvit Road North Prakanong Wattana Bangkok 10260", "tax": ""};
 let buildings=[]; try{buildings=JSON.parse(localStorage.getItem('rc-buildings')||'[]');}catch(e){}
 if(!Array.isArray(buildings)||!buildings.length){let old={};try{old=JSON.parse(localStorage.getItem('rc-issuer')||'{}');}catch(e){} buildings=[{id:'b1',name:'S.House',issuer:{...DEFAULT_ISSUER,...old},prefix:'RM',file:''}];}
+{const b1=buildings.find(b=>b.id==='b1'); if(b1){b1.issuer=b1.issuer||{}; if(!b1.issuer.nameTh)for(const k of ['nameTh','nameEn','addrTh','addrEn'])if(!b1.issuer[k])b1.issuer[k]=PRESET_ISSUER[k]; if(!b1.issuer.tax&&PRESET_TAX_ID)b1.issuer.tax=PRESET_TAX_ID;}}
 buildings.forEach(b=>{b.months=[];b.taxPrefill=null;b.info='';b.issuer={...DEFAULT_ISSUER,...b.issuer};b.prefix=b.prefix||'RM';});
 let cb=buildings[0], issuer=cb.issuer;
 function saveBuildings(){if(typeof gReady==='function'&&gReady())gRoot().then(r=>gPut(BLD_FILE,r,new Blob([JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,issuer:b.issuer,prefix:b.prefix,file:b.file||''})))]),'application/json')).catch(()=>{});
@@ -520,6 +524,7 @@ function render(){
     if(dup)pills.push(`<span class="pill bad">เลขที่ใบเสร็จซ้ำ ${dup} ใบ</span>`);
     if(cur.draft)pills.push(`<span class="pill warn">${cur.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'} ใบเสร็จจะติดป้าย${cur.sample?'ตัวอย่าง':'แบบร่าง'}</span>`);
     if(!issuer.nameTh)pills.push(`<span class="pill warn">ยังไม่ได้ตั้งค่าผู้ออกใบเสร็จ</span>`);
+    else if(!issuer.tax)pills.push(`<span class="pill warn">ยังไม่ได้ใส่เลขผู้เสียภาษีของผู้ออกใบเสร็จ (กดตั้งค่าอาคาร)</span>`);
     const RM=regMap(), done=receipts.filter(r=>RM.has(rk(r))).length, diff=receipts.filter(r=>{const o=RM.get(rk(r));return o&&Math.abs(o.sum-r.sum)>0.005;}).length;
     if(done)pills.push(`<span class="pill">เคยบันทึกในทะเบียนแล้ว ${done} ใบ</span>`);
     if(diff)pills.push(`<span class="pill bad">เลขที่ซ้ำกับทะเบียนแต่ยอดต่างกัน ${diff} ใบ</span>`);
