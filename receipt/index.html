@@ -151,6 +151,7 @@ table.list tr.err td{color:var(--bad)}
       <button class="btn primary" id="btnPdf" type="button">บันทึก PDF ลง Drive</button></span>
     </div>
     <div class="muted" id="pdfInfo" style="margin-top:8px" aria-live="polite"></div>
+    <div class="row" id="draftBox" hidden style="margin-top:8px"><span class="pill warn" id="draftInfo"></span><button class="btn" id="btnDraftClear" type="button">ล้างงานค้างเดือนนี้</button></div>
     <div class="muted" id="printHint" hidden style="margin-top:8px">หน้าตัวอย่างนี้เปิดอยู่ในกรอบแสดงผลซึ่งปิดการสั่งพิมพ์ไว้ ปุ่มพิมพ์จะใช้ได้เมื่อเปิดหน้าเว็บจาก GitHub Pages โดยตรง</div>
   </div>
   <div class="panel pv">
@@ -411,14 +412,33 @@ let histSel=null, dirHandle=null, taxPrefill=null;
 
 function setMonths(ms,info){
   months=ms; cb.months=ms; cb.info=info; $('fileInfo').textContent=info;
-  const sel=$('selMonth'); sel.innerHTML=ms.map((m,i)=>`<option value="${i}">${esc(m.name)}${m.draft&&!m.sample?' (สมมติ)':''}</option>`).join('');
+  const sel=$('selMonth'); sel.innerHTML=ms.map((m,i)=>`<option value="${i}">${esc(m.name)}${m.draft&&!m.sample?' (สมมติ)':''}${drafts[cb.id+'|'+m.name]?' • งานค้าง':''}</option>`).join('');
   const pick=ms.findIndex(m=>m.rows.length); sel.value=String(Math.max(0,pick)); chooseMonth();
 }
 function chooseMonth(){
   cur=months[+$('selMonth').value]; if(!cur){receipts=[];render();return;}
-  $('inDate').value=`${cur.year-543}-${String(cur.mi+1).padStart(2,'0')}-05`;
+  $('inDate').value=defDate(); $('inStart').value=1;
+  const d=drafts[dk()]; if(d){if(d.date)$('inDate').value=d.date; if(d.start)$('inStart').value=d.start;}
   compute();
 }
+/* ---------- งานค้าง: จำช่องที่แก้ ห้องที่เลือก และวันที่ของแต่ละเดือน ---------- */
+const DRAFT_FILE='งานค้าง.json';
+let drafts={}; try{drafts=JSON.parse(localStorage.getItem('rc-drafts')||'{}')||{};}catch(e){}
+let draftTimer=null;
+const dk=()=>cb.id+'|'+(cur?cur.name:''), defDate=()=>`${cur.year-543}-${String(cur.mi+1).padStart(2,'0')}-05`;
+function draftRow(room){const d=drafts[dk()];return d&&d.rows?d.rows[room]:null;}
+function persistDrafts(){try{localStorage.setItem('rc-drafts',JSON.stringify(drafts));}catch(e){}
+  clearTimeout(draftTimer); draftTimer=setTimeout(()=>{if(typeof gReady==='function'&&gReady())gRoot().then(r=>gPut(DRAFT_FILE,r,new Blob([JSON.stringify(drafts)]),'application/json')).catch(()=>{});},1500);}
+function saveDraft(){ if(!cur||cur.sample)return; const rows={};
+  for(const r of receipts){const ln=r.lines.map(l=>l.edited?{d:l.d,edited:true}:null);
+    if(!r.on||r.addr||r.addr2||r.tax||r.branch||ln.some(Boolean))rows[r.room]={on:r.on,addr:r.addr,addr2:r.addr2,tax:r.tax,branch:r.branch,lines:ln};}
+  const date=$('inDate').value, start=Math.max(1,parseInt($('inStart').value)||1);
+  if(!Object.keys(rows).length&&date===defDate()&&start===1)delete drafts[dk()]; else drafts[dk()]={date,start,rows,at:Date.now()};
+  persistDrafts(); showDraft();
+}
+function showDraft(){const d=cur&&drafts[dk()]; $('draftBox').hidden=!d; if(!d)return;
+  const n=Object.keys(d.rows||{}).length, off=Object.values(d.rows||{}).filter(x=>x.on===false).length;
+  $('draftInfo').textContent=`งานค้างของเดือนนี้ถูกบันทึกไว้: แก้หรือยกเว้นไว้ ${n} ห้อง${off?` (ไม่เลือก ${off} ห้อง)`:''} · บันทึกล่าสุด ${new Date(d.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}`;}
 function compute(){
   if(!cur)return;
   const start=Math.max(1,parseInt($('inStart').value)||1), prefix=$('inPrefix').value.trim();
@@ -427,7 +447,7 @@ function compute(){
   let seq=start;
   receipts=cur.rows.map(x=>{
     const n=x.bill||seq; seq=n+1; const key=cb.id+'|'+cur.name+'|'+x.room;
-    const lines=buildLines(x,cur), sum=lines.reduce((s,l)=>s+l.a,0), o=old.get(key);
+    const lines=buildLines(x,cur), sum=lines.reduce((s,l)=>s+l.a,0), o=old.get(key)||draftRow(x.room);
     if(o)lines.forEach((l,i)=>{if(o.lines[i]&&o.lines[i].edited){l.d=o.lines[i].d;l.edited=true;}});
     return {key,x,bld:cb.id,iss:issuer,name:x.name,room:x.room,month:cur.name,folder:MFOLD[cur.mi]+(cur.year-543),date:dateText(),draft:cur.draft?(cur.sample?'sample':'draft'):'',no:`${prefix}${yy}${mm}/${String(n).padStart(3,'0')}`,n,lines,sum,ok:Math.abs(sum-x.total)<0.51,
       on:o?o.on:true,addr:o?o.addr:'',addr2:o?o.addr2:'',tax:o?o.tax:'',branch:o?o.branch:''};
@@ -511,7 +531,7 @@ function render(){
   const on=receipts.filter(r=>r.on);
   $('selInfo').textContent=`เลือก ${on.length} ใบ รวม ${fmt(on.reduce((s,r)=>s+r.sum,0))} บาท`;
   $('btnPrint').disabled=!on.length; $('chkAll').checked=on.length===receipts.length&&on.length>0;
-  renderPreview();fitPreview();
+  renderPreview();fitPreview();showDraft();
 }
 function renderPreview(){const r=receipts[selIdx]; $('preview').innerHTML=r?receiptHTML(r,false,true):'<div class="muted">ไม่มีรายการ</div>';}
 function fit(id){const el=$(id),cs=getComputedStyle(el.parentElement),w=el.parentElement.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),rc=el.firstElementChild;el.style.zoom=1;if(rc&&w>0&&rc.offsetWidth>w)el.style.zoom=(w/rc.offsetWidth).toFixed(3);}
@@ -520,17 +540,19 @@ window.addEventListener('resize',fitPreview);
 
 /* ---------- เหตุการณ์ ---------- */
 $('list').addEventListener('click',e=>{
-  const cb=e.target.closest('input[data-on]'); if(cb){receipts[+cb.dataset.on].on=cb.checked;render();return;}
+  const cb=e.target.closest('input[data-on]'); if(cb){receipts[+cb.dataset.on].on=cb.checked;render();saveDraft();return;}
   const tr=e.target.closest('tr[data-i]'); if(tr){selIdx=+tr.dataset.i;render();}
 });
-$('chkAll').addEventListener('change',e=>{receipts.forEach(r=>r.on=e.target.checked);render();});
+$('chkAll').addEventListener('change',e=>{receipts.forEach(r=>r.on=e.target.checked);render();saveDraft();});
 $('preview').addEventListener('input',e=>{
   const r=receipts[selIdx],t=e.target; if(!r)return;
   if(t.dataset.k)r[t.dataset.k]=t.textContent.trim();
   if(t.dataset.line!=null){const l=r.lines[+t.dataset.line];l.d=t.textContent.trim();l.edited=true;}
+  saveDraft();
 });
 $('selMonth').addEventListener('change',()=>{selIdx=0;receipts=[];chooseMonth();});
-['inDate','inPrefix','inStart'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='inPrefix'){cb.prefix=$('inPrefix').value.trim();saveBuildings();}compute();}));
+['inDate','inPrefix','inStart'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='inPrefix'){cb.prefix=$('inPrefix').value.trim();saveBuildings();}compute();if(id!=='inPrefix')saveDraft();}));
+$('btnDraftClear').addEventListener('click',()=>{delete drafts[dk()];persistDrafts();receipts=[];chooseMonth();});
 
 async function loadFile(f){
   try{
@@ -564,6 +586,8 @@ async function syncDrive(){
       if(local){await gPut(BOOK_FILE,fid,new Blob([local.buf]),XLSX_MIME);}
       else{const id=await gFind(BOOK_FILE,fid,false); if(id){const buf=await (await gApi(`drive/v3/files/${id}?alt=media`)).arrayBuffer();
           if(parseInto(b,buf,BOOK_FILE+' (จาก Google Drive)')){b.info+=' · ดึงจาก Google Drive';try{await idb('readwrite',st=>st.put({buf,name:BOOK_FILE,at:Date.now()},'file:'+b.id));}catch(e){}}}}}catch(e){}}
+  try{const t=await gGetText(DRAFT_FILE,root); if(t){const rd=JSON.parse(t); for(const k in rd){if(!drafts[k]||(rd[k].at||0)>(drafts[k].at||0))drafts[k]=rd[k];}}}catch(e){}
+  persistDrafts();
   fillBld(); selectBuilding(cb.id);
 }
 $('file').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';});
