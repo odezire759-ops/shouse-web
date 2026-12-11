@@ -71,6 +71,7 @@ button,input,select{font:inherit;color:inherit}
   <button type="button" role="tab" data-tab="issue" aria-selected="true">ออกใบเสร็จรายเดือน</button>
   <button type="button" role="tab" data-tab="year" aria-selected="false">ภาพรวม 12 เดือน</button>
   <button type="button" role="tab" data-tab="hist" aria-selected="false">ใบเสร็จย้อนหลัง</button>
+  <button type="button" role="tab" data-tab="tax" aria-selected="false">ภาษี ภ.ง.ด.94 / 90</button>
 </nav>
 
 <style>
@@ -95,6 +96,7 @@ button,input,select{font:inherit;color:inherit}
         <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
         <button class="btn" id="btnSample" type="button">ดูด้วยข้อมูลตัวอย่าง</button>
       </div>
+      <div class="muted" style="margin-top:8px">ยังไม่มีไฟล์บัญชี? <a href="template.xlsx" download="แม่แบบไฟล์บัญชี สำหรับออกใบเสร็จ.xlsx">ดาวน์โหลดแม่แบบไฟล์บัญชี (.xlsx)</a> แล้วกรอกช่องสีเหลือง</div>
     </div>
     <div class="muted" id="fileInfo" style="margin-top:8px">กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)</div>
   </div>
@@ -183,6 +185,51 @@ table.yr .none{color:var(--muted)}
     <div class="step">ใบเสร็จตามที่บันทึกไว้</div>
     <div class="pvwrap" style="margin-top:8px"><div id="histPreview"></div></div>
   </div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tile .k{font-size:13.5px;color:var(--muted)} .tile .v{font:600 26px/1.2 var(--display);font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .s{font-size:13.5px;color:var(--muted);margin-top:2px}
+.tile.hl{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.taxgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1000px){.taxgrid{grid-template-columns:1fr}}
+.chartbox{position:relative} .chartbox svg{width:100%;height:auto;display:block}
+.chartbox .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap;transform:translate(-50%,-110%)}
+.legend{display:flex;gap:16px;font-size:13.5px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table.cmp td,table.cmp th{white-space:normal} table.cmp td.n,table.cmp th.n{white-space:nowrap}
+table.cmp tr.key td{font-weight:700;background:var(--tint)} table.cmp th.grp{text-align:center;border-left:1px solid var(--line)}
+table.cmp td.best{box-shadow:inset 0 -3px 0 var(--ok)}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.note{border-left:4px solid var(--warn);background:var(--tint);padding:8px 12px;border-radius:6px;font-size:14.5px}
+</style>
+<section class="v-tax" hidden style="display:flex;flex-direction:column;gap:16px">
+  <div class="bar" style="margin:0">
+    <div><div class="step">ประมาณการภาษีเงินได้บุคคลธรรมดา · ค่าเช่าอาคาร ม.40(5)</div><h2 id="taxTitle" style="font-size:19px"></h2></div>
+    <span class="row" style="margin:0"><label class="field" for="taxYear">ปีภาษี<select id="taxYear"></select></label>
+      <button class="btn" id="btnTaxPrefill" type="button">ดึงค่าลดหย่อนจากไฟล์บัญชี</button></span>
+  </div>
+  <div class="note" id="taxNote" hidden></div>
+  <div class="tiles" id="taxTiles"></div>
+  <div class="taxgrid">
+    <div class="panel">
+      <div class="step">รายรับรายเดือน (เงินได้พึงประเมิน)</div>
+      <div class="chartbox" id="taxChart"></div>
+      <div class="legend" id="taxLegend"></div>
+      <div class="step" style="margin-top:16px">เทียบสองวิธีหักค่าใช้จ่าย · ตัวเลขสำหรับกรอกแบบ</div>
+      <div class="tw" style="margin-top:6px"><table class="list cmp" id="taxTable"></table></div>
+      <div class="muted" style="margin-top:8px">ผู้มีเงินได้ค่าเช่าเลือกหักค่าใช้จ่ายได้วิธีเดียวต่อแบบ: เหมา 30% หรือหักตามจริงที่มีหลักฐาน ขีดเขียวใต้ตัวเลขคือวิธีที่ภาษีน้อยกว่า</div>
+    </div>
+    <div class="panel">
+      <div class="step">ค่าที่ใช้คำนวณ (แก้ได้ บันทึกในเบราว์เซอร์นี้แยกตามปี)</div>
+      <div class="inputs" id="taxInputs" style="margin-top:8px"></div>
+      <div class="step" style="margin-top:16px">กำหนดยื่นแบบและเอกสารที่ต้องเตรียม</div>
+      <div id="taxFiling" style="font-size:15px;margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="muted">ตัวเลขในหน้านี้เป็นประมาณการจากไฟล์บัญชีและค่าที่กรอก ไม่ใช่คำแนะนำทางภาษีจากผู้ประกอบวิชาชีพ ตรวจกับแบบของกรมสรรพากรหรือผู้ทำบัญชีก่อนยื่นจริง</div>
 </section>
 
 <style>
@@ -278,9 +325,19 @@ function parseWorkbook(wb){
         wU:num(cell(r,8)),wA:num(cell(r,9)),pU:num(cell(r,10)),pA:num(cell(r,11)),total,status:String(cell(r,13)??'').trim(),bill:num(cell(r,14))||null});
     }
     const flag=[0,1,2].some(r=>{for(let c=0;c<16;c++){if(String(cell(r,c)??'').includes('สมมติ'))return true;}return false;});
-    months.push({name,mi:MONTHS.indexOf(m[1]),year:+m[2],rows,sheetTotal,draft:flag});
+    let billE=0,billW=0; for(let r=hdr+1;r<hdr+130;r++){if(String(cell(r,2)??'').includes('ตัวเลขจากบิล')){billE=num(cell(r,5));billW=num(cell(r,9));break;}}
+    months.push({name,mi:MONTHS.indexOf(m[1]),year:+m[2],rows,sheetTotal,draft:flag,billE,billW});
   }
   return months;
+}
+function parseTaxPrefill(wb){
+  const out={}, find=k=>wb.SheetNames.find(n=>n.includes(k));
+  const se=find('ค่าใช้จ่ายและลดหย่อน'), ss=find('สรุปภาษี'); if(!se&&!ss)return null;
+  const scan=(name,col,map)=>{const ws=wb.Sheets[name]; if(!ws)return; for(let r=0;r<130;r++){const b=ws[XLSX.utils.encode_cell({r,c:1})]; if(!b||typeof b.v!=='string')continue;
+    for(const [key,pat] of map){if(b.v.includes(pat)){const v=ws[XLSX.utils.encode_cell({r,c:col})]; if(v&&typeof v.v==='number')out[key]=v.v; const y=b.v.match(/(25\d\d)/); if(y&&!out.year)out.year=+y[1];}}}};
+  if(se)scan(se,3,[['age65','ผู้เสียภาษีอายุ 65'],['parents','เลี้ยงดูบิดามารดา'],['rmf','กองทุน RMF ที่ซื้อ'],['life','เบี้ยประกันชีวิตของตนเอง'],['health','เบี้ยประกันสุขภาพของตนเอง'],['oa1','ประกันบำนาญ'],['oa2','อื่น ๆ (บริจาค']]);
+  if(ss)scan(ss,2,[['otherIncome','เงินได้สุทธิจากแหล่งอื่น'],['expH1','ค่าใช้จ่ายจริงอื่น ๆ (ไม่รวมบิลน้ำ-ไฟ) ม.ค.–มิ.ย.'],['expH2','ค่าใช้จ่ายจริงอื่น ๆ (ไม่รวมบิลน้ำ-ไฟ) ก.ค.–ธ.ค. 2569'],['wht','ภาษีหัก ณ ที่จ่ายที่มีใบ 50 ทวิ'],['method94','วิธีที่ใช้ยื่น ภ.ง.ด.94'],['paid94','ยอดภาษี ภ.ง.ด.94']]);
+  out.otherAllow=(out.oa1||0)+(out.oa2||0); delete out.oa1; delete out.oa2; return out;
 }
 function buildLines(x,M){
   const L=[];
@@ -312,7 +369,7 @@ const DEFAULT_ISSUER={nameTh:'',nameEn:'',addrTh:'',addrEn:'',tax:''};
 let issuer={...DEFAULT_ISSUER}; try{issuer={...issuer,...JSON.parse(localStorage.getItem('rc-issuer')||'{}')};}catch(e){}
 let months=[],cur=null,receipts=[],selIdx=0;
 let register=[]; try{register=JSON.parse(localStorage.getItem('rc-register')||'[]');}catch(e){}
-let histSel=null, dirHandle=null;
+let histSel=null, dirHandle=null, taxPrefill=null;
 
 function setMonths(ms,info){
   months=ms; $('fileInfo').textContent=info;
@@ -439,9 +496,9 @@ $('selMonth').addEventListener('change',()=>{selIdx=0;receipts=[];chooseMonth();
 
 async function loadFile(f){
   try{
-    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}); const ms=parseWorkbook(wb);
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}); const ms=parseWorkbook(wb); try{taxPrefill=parseTaxPrefill(wb);}catch(e){taxPrefill=null;}
     if(!ms.length){$('fileInfo').textContent=`ไม่พบชีตรายเดือนใน "${f.name}" ชื่อชีตต้องเป็นรูปแบบ "กรกฎาคม 2569" และมีหัวตาราง "ห้อง" ในคอลัมน์ A`;return;}
-    selIdx=0;receipts=[];setMonths(ms,`ไฟล์: ${f.name} · พบ ${ms.length} เดือน`);
+    selIdx=0;receipts=[];taxFrom='';setMonths(ms,`ไฟล์: ${f.name} · พบ ${ms.length} เดือน`);if(!document.querySelector('.v-tax').hidden)renderTax();
   }catch(err){$('fileInfo').textContent='เปิดไฟล์ไม่ได้: ไฟล์ต้องเป็น Excel (.xlsx) ลองบันทึกไฟล์ใหม่แล้วอัปโหลดอีกครั้ง';}
 }
 $('file').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';});
@@ -449,7 +506,7 @@ const drop=$('drop');
 ['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('over');}));
 drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f);});
-$('btnSample').addEventListener('click',()=>{selIdx=0;receipts=[];setMonths(sampleMonths(),'กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)');});
+$('btnSample').addEventListener('click',()=>{selIdx=0;receipts=[];taxPrefill=null;setMonths(sampleMonths(),'กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)');});
 
 function printReceipts(list){
   $('printArea').innerHTML=list.map(r=>`<div class="a4${r.draft?' isdraft':''}"><div class="pair">${receiptHTML(r,false,false)}${receiptHTML(r,true,false)}</div></div>`).join('');
@@ -517,8 +574,8 @@ $('tplFile').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 
 /* ---------- แท็บ ---------- */
 function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
-  ['issue','year','hist'].forEach(k=>document.querySelectorAll('.v-'+k).forEach(el=>el.hidden=k!==t));
-  if(t==='year')renderYear(); if(t==='hist')renderHist(); fitPreview();}
+  ['issue','year','hist','tax'].forEach(k=>document.querySelectorAll('.v-'+k).forEach(el=>el.hidden=k!==t));
+  if(t==='year')renderYear(); if(t==='hist')renderHist(); if(t==='tax')renderTax(); fitPreview();}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)showTab(b.dataset.tab);});
 
 /* ---------- ภาพรวม 12 เดือน ---------- */
@@ -572,6 +629,84 @@ function renderHist(){
 $('histList').addEventListener('click',e=>{const tr=e.target.closest('tr[data-no]');if(tr){histSel=tr.dataset.no;renderHist();}});
 $('histMonth').addEventListener('change',renderHist); $('histQ').addEventListener('input',renderHist);
 $('btnReprint').addEventListener('click',()=>{const e=regMap().get(histSel);if(e)printReceipts([{...e,draft:''}]);});
+
+/* ---------- ภาษี ภ.ง.ด.94 / 90 ---------- */
+const TAX_DEF={age65:1,parents:0,rmf:0,life:0,health:0,otherAllow:0,otherIncome:0,expH1:0,expH2:0,wht:0,method94:1,paid94:''};
+const TAX_FIELDS=[['age65','ผู้มีเงินได้อายุ 65 ปีขึ้นไป (1 = ใช่, 0 = ไม่ใช่)'],['parents','เลี้ยงดูบิดามารดา (จำนวนคน)'],['rmf','กองทุน RMF ที่ซื้อในปี (บาท)'],['life','เบี้ยประกันชีวิต (บาท)'],['health','เบี้ยประกันสุขภาพตนเอง (บาท)'],['otherAllow','ค่าลดหย่อนอื่นที่ใช้สิทธิได้ (บาท)'],
+  ['expH1','ค่าใช้จ่ายจริงอื่น ม.ค.–มิ.ย. ไม่รวมบิลน้ำ-ไฟ (บาท)'],['expH2','ค่าใช้จ่ายจริงอื่น ก.ค.–ธ.ค. ไม่รวมบิลน้ำ-ไฟ (บาท)'],['otherIncome','เงินได้สุทธิจากแหล่งอื่นทั้งปี (บาท)'],['wht','ภาษีหัก ณ ที่จ่ายที่มี 50 ทวิ (บาท)'],
+  ['method94','วิธีที่ใช้ยื่น ภ.ง.ด.94 (1 = เหมา 30%, 2 = ตามจริง)'],['paid94','ภ.ง.ด.94 ที่จ่ายจริง (เว้นว่าง = ใช้ยอดที่คำนวณ)']];
+let taxIn={...TAX_DEF}, taxY=null, taxFrom='';
+function taxLoad(Y){let saved=null;try{saved=JSON.parse(localStorage.getItem('rc-tax-'+Y)||'null');}catch(e){}
+  if(saved){taxIn={...TAX_DEF,...saved};taxFrom='ค่าที่บันทึกไว้ในเบราว์เซอร์นี้';}
+  else if(taxPrefill&&(!taxPrefill.year||taxPrefill.year===Y)){taxIn={...TAX_DEF,...taxPrefill};delete taxIn.year;taxFrom='ค่าที่ดึงจากชีตสรุปภาษีและชีตค่าใช้จ่ายในไฟล์บัญชี';}
+  else{taxIn={...TAX_DEF};taxFrom='ค่าเริ่มต้น (ยังไม่ได้กรอก)';}}
+function progTax(n){const B=[[150000,0],[300000,.05],[500000,.10],[750000,.15],[1000000,.20],[2000000,.25],[5000000,.30],[Infinity,.35]];let t=0,p=0;for(const[u,r]of B){if(n>p)t+=(Math.min(n,u)-p)*r;p=u;}return t;}
+function calcTax(Y){
+  const ms=months.filter(m=>m.year===Y), a=taxIn, v=k=>+a[k]||0, sum=(f,h)=>ms.filter(m=>h==null||(h?m.mi<6:m.mi>=6)).reduce((s,m)=>s+f(m),0);
+  const inc=m=>m.sheetTotal||0, bill=m=>m.billE+m.billW, incH1=sum(inc,true), incY=sum(inc), billH1=sum(bill,true), billY=sum(bill);
+  const a65=v('age65')?190000:0, par=Math.min(v('parents'),4), rmf=Math.min(v('rmf'),.3*incY,500000), life=Math.min(v('life'),100000), health=Math.max(0,Math.min(v('health'),25000,100000-life));
+  const allowY=60000+a65+par*30000+rmf+life+health+v('otherAllow'), allow94=30000+a65+par*15000;
+  const one=(income,exp,allow,extra)=>{const net=Math.max(0,income-exp+extra-allow),prog=progTax(net),min=.005*income;return {income,exp,after:income-exp,allow,net,prog,min,tax:Math.max(prog,min>5000?min:0)};};
+  const r={ms,incH1,incY,billH1,billY,rmf,life,health,a65,par,
+    h94:[one(incH1,.3*incH1,allow94,0),one(incH1,billH1+v('expH1'),allow94,0)],
+    y90:[one(incY,.3*incY,allowY,v('otherIncome')),one(incY,billY+v('expH1')+v('expH2'),allowY,v('otherIncome'))]};
+  r.paid94=a.paid94===''||a.paid94==null?r.h94[(+a.method94===2)?1:0].tax:+a.paid94||0;
+  r.due=r.y90.map(x=>x.tax-r.paid94-v('wht')); r.best=r.y90[1].tax<r.y90[0].tax?1:0; return r;
+}
+function renderTax(){
+  const years=[...new Set(months.map(m=>m.year))].sort((a,b)=>b-a), sel=$('taxYear'), keep=+sel.value;
+  sel.innerHTML=years.map(y=>`<option>${y}</option>`).join(''); sel.value=String(years.includes(keep)?keep:(cur?cur.year:years[0])); const Y=+sel.value;
+  if(taxY!==Y||!taxFrom){taxLoad(Y);taxY=Y;}
+  const r=calcTax(Y), f0=n=>Math.round(n).toLocaleString('en-US'), nm=['เหมา 30%','หักตามจริง'], b=r.best;
+  const drafts=r.ms.filter(m=>m.draft), miss=12-r.ms.length, notes=[];
+  if(drafts.length)notes.push(`${drafts.length} เดือนเป็นชีตตัวเลขสมมติ (${drafts.map(m=>MABBR[m.mi]).join(' ')}) ภาษีทั้งปีจึงเป็นประมาณการ จนกว่าจะกรอกยอดจริงครบ`);
+  if(miss>0)notes.push(`ไฟล์มีข้อมูลปี ${Y} เพียง ${r.ms.length} เดือน ยอดทั้งปียังไม่ครบ`);
+  $('taxNote').hidden=!notes.length; $('taxNote').textContent=notes.join(' · ');
+  $('taxTitle').textContent=`ปีภาษี ${Y} · ${taxFrom}`;
+  $('taxTiles').innerHTML=[
+    ['รายรับทั้งปี',f0(r.incY),`ม.ค.–มิ.ย. ${f0(r.incH1)} · ก.ค.–ธ.ค. ${f0(r.incY-r.incH1)}`,''],
+    ['ภาษีทั้งปี (ภ.ง.ด.90)',f0(r.y90[b].tax),`วิธี${nm[b]} · อีกวิธี ${f0(r.y90[1-b].tax)}`,''],
+    ['ภ.ง.ด.94 ที่จ่ายแล้ว',f0(r.paid94),taxIn.paid94===''?'ยอดที่คำนวณ (ยังไม่ได้กรอกยอดจ่ายจริง)':'ยอดจ่ายจริงที่กรอก',''],
+    [r.due[b]<0?'ขอคืนได้เมื่อยื่น ภ.ง.ด.90':'ต้องชำระเพิ่มเมื่อยื่น ภ.ง.ด.90',f0(Math.abs(r.due[b])),`ถ้าใช้วิธี${nm[1-b]}: ${f0(r.due[1-b])}`,'hl']
+  ].map(t=>`<div class="tile ${t[3]}"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
+  /* chart: one series, one hue; assumed months get a hatch so state is not colour-alone */
+  const W=720,H=230,L=46,R=8,T=14,Bm=26, max=Math.max(1,...r.ms.map(m=>m.sheetTotal||0)), step=Math.pow(10,Math.floor(Math.log10(max))), top=Math.ceil(max/(step/2))*(step/2), bw=(W-L-R)/12;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="รายรับรายเดือน ปี ${Y}"><defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--tint)"/><rect width="2.5" height="6" fill="var(--accent)"/></pattern></defs>`;
+  for(let i=0;i<=4;i++){const y=T+(H-T-Bm)*(1-i/4);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${f0(top*i/4/1000)}k</text>`;}
+  const hi=r.ms.reduce((a,m)=>!a||m.sheetTotal>a.sheetTotal?m:a,null), lo=r.ms.reduce((a,m)=>!a||m.sheetTotal<a.sheetTotal?m:a,null);
+  for(let i=0;i<12;i++){const m=r.ms.find(x=>x.mi===i), x=L+i*bw+3, w=bw-6;
+    g+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="11.5" fill="var(--muted)">${MABBR[i]}</text>`;
+    if(!m)continue; const h=(H-T-Bm)*(m.sheetTotal/top), y=H-Bm-h;
+    g+=`<path d="M${x},${H-Bm}V${y+4}q0,-4 4,-4h${w-8}q4,0 4,4V${H-Bm}z" fill="${m.draft?'url(#hat)':'var(--accent)'}" data-tip="${esc(m.name)}${m.draft?' (สมมติ)':''}: ${f0(m.sheetTotal)} บาท" data-x="${(x+w/2)/W*100}" data-y="${y/H*100}"/>`;
+    if(m===hi||m===lo)g+=`<text x="${x+w/2}" y="${y-4}" text-anchor="middle" font-size="11.5" fill="var(--ink)">${f0(m.sheetTotal)}</text>`;}
+  $('taxChart').innerHTML=g+'</svg><div class="tip" hidden></div>';
+  $('taxLegend').innerHTML=drafts.length?'<span><i style="background:var(--accent)"></i>ยอดจริง</span><span><i style="background:repeating-linear-gradient(45deg,var(--accent) 0 2px,var(--tint) 2px 5px)"></i>ตัวเลขสมมติ</span>':'';
+  const rows=[['เงินได้พึงประเมิน (รายรับรวม)','income'],['หักค่าใช้จ่าย','exp'],['เงินได้หลังหักค่าใช้จ่าย','after'],['หักค่าลดหย่อนและเงินได้ยกเว้น','allow'],['เงินได้สุทธิ','net'],['ภาษีตามอัตราก้าวหน้า','prog'],['ภาษีที่ต้องเสีย','tax']];
+  const c4=[r.h94[0],r.h94[1],r.y90[0],r.y90[1]], b94=r.h94[1].tax<r.h94[0].tax?1:0;
+  $('taxTable').innerHTML=`<thead><tr><th rowspan="2">รายการ</th><th class="grp" colspan="2">ภ.ง.ด.94 · ม.ค.–มิ.ย.</th><th class="grp" colspan="2">ภ.ง.ด.90 · ทั้งปี</th></tr><tr><th class="n">เหมา 30%</th><th class="n">ตามจริง</th><th class="n">เหมา 30%</th><th class="n">ตามจริง</th></tr></thead><tbody>`
+    +rows.map(([lab,k])=>`<tr class="${k==='tax'?'key':''}"><td>${lab}</td>${c4.map((x,i)=>`<td class="n${k==='tax'&&(i===b94||i===2+b)?' best':''}">${f0(x[k])}</td>`).join('')}</tr>`).join('')
+    +`<tr><td>หัก ภ.ง.ด.94 ที่จ่ายแล้ว</td><td></td><td></td><td class="n">${f0(r.paid94)}</td><td class="n">${f0(r.paid94)}</td></tr>`
+    +`<tr><td>หัก ภาษีหัก ณ ที่จ่าย</td><td></td><td></td><td class="n">${f0(+taxIn.wht||0)}</td><td class="n">${f0(+taxIn.wht||0)}</td></tr>`
+    +`<tr class="key"><td>ต้องชำระเพิ่ม (ติดลบ = ขอคืน)</td><td></td><td></td><td class="n">${f0(r.due[0])}</td><td class="n">${f0(r.due[1])}</td></tr></tbody>`;
+  if(!$('taxInputs').dataset.y||+$('taxInputs').dataset.y!==Y||$('taxInputs').dataset.src!==taxFrom){
+    $('taxInputs').dataset.y=Y; $('taxInputs').dataset.src=taxFrom;
+    $('taxInputs').innerHTML=TAX_FIELDS.map(([k,lab])=>`<label class="field" for="tx_${k}">${lab}<input id="tx_${k}" data-k="${k}" type="number" min="0" step="any" value="${taxIn[k]===''?'':+taxIn[k]||0}"></label>`).join('');}
+  $('taxFiling').innerHTML=`<ul style="margin:0;padding-left:20px">
+    <li><b>ภ.ง.ด.94</b> (รายได้ ม.ค.–มิ.ย. ${Y}) ยื่นช่วง ก.ค.–ก.ย. ${Y}</li>
+    <li><b>ภ.ง.ด.90</b> (รายได้ทั้งปี ${Y}) ยื่นช่วง ม.ค.–มี.ค. ${Y+1} โดยนำ ภ.ง.ด.94 ที่จ่ายแล้วมาหัก</li>
+    <li>ค่าลดหย่อนที่ใช้ในการคำนวณนี้: ส่วนตัว 60,000${r.a65?' · ยกเว้นผู้อายุ 65+ 190,000':''}${r.par?` · บิดามารดา ${f0(r.par*30000)}`:''}${r.rmf?` · RMF ${f0(r.rmf)}`:''}${r.life?` · ประกันชีวิต ${f0(r.life)}`:''}${r.health?` · ประกันสุขภาพ ${f0(r.health)}`:''}${+taxIn.otherAllow?` · อื่น ๆ ${f0(+taxIn.otherAllow)}`:''}</li>
+    <li>ถ้าหักตามจริง: บิลไฟ-น้ำทั้งปี ${f0(r.billY)} (จากแถว "ตัวเลขจากบิล" ของชีตเดือน) และค่าใช้จ่ายอื่น ${f0((+taxIn.expH1||0)+(+taxIn.expH2||0))} ต้องมีใบเสร็จครบ</li>
+    <li>เอกสาร: หนังสือรับรองการซื้อ RMF, หนังสือรับรองเบี้ยประกัน, ใบ 50 ทวิ (ถ้ามี), ใบเสร็จ ภ.ง.ด.94</li></ul>
+    <div class="muted" style="margin-top:6px">กำหนดวันสุดท้ายและการขยายเวลายื่นออนไลน์ ให้ตรวจที่เว็บไซต์กรมสรรพากรของปีนั้น</div>`;
+}
+$('taxYear').addEventListener('change',()=>{taxFrom='';renderTax();});
+$('taxInputs').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;taxIn[k]=e.target.value===''?(k==='paid94'?'':0):+e.target.value;
+  try{localStorage.setItem('rc-tax-'+taxY,JSON.stringify(taxIn));}catch(err){} taxFrom='ค่าที่บันทึกไว้ในเบราว์เซอร์นี้';$('taxInputs').dataset.src=taxFrom;renderTax();});
+$('btnTaxPrefill').addEventListener('click',()=>{if(!taxPrefill){$('taxNote').hidden=false;$('taxNote').textContent='ไฟล์ที่เปิดอยู่ไม่มีชีต "สรุปภาษี" หรือ "ค่าใช้จ่ายและลดหย่อน" ให้กรอกค่าในช่องด้านขวาเอง';return;}
+  try{localStorage.removeItem('rc-tax-'+taxY);}catch(e){} taxFrom='';renderTax();});
+$('taxChart').addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]'),tip=$('taxChart').querySelector('.tip');if(!tip)return;
+  if(!t){tip.hidden=true;return;}tip.hidden=false;tip.textContent=t.dataset.tip;tip.style.left=t.dataset.x+'%';tip.style.top=t.dataset.y+'%';});
+$('taxChart').addEventListener('mouseleave',()=>{const tip=$('taxChart').querySelector('.tip');if(tip)tip.hidden=true;});
 
 /* ---------- Google Drive โดยตรง (ล็อกอิน Google, สิทธิ์ drive.file = เห็นเฉพาะไฟล์ที่หน้าเว็บนี้สร้าง) ---------- */
 const DEFAULT_GCID='', G_ROOT='ใบเสร็จรายเดือน (เว็บ)', G={token:null,exp:0,root:null,folders:{}};
