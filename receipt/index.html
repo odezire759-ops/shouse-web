@@ -1095,7 +1095,7 @@ $('btnExport').addEventListener('click',async()=>{
 });
 
 /* ---------- Google Drive โดยตรง (ล็อกอิน Google, สิทธิ์ drive.file = เห็นเฉพาะไฟล์ที่หน้าเว็บนี้สร้าง) ---------- */
-const DEFAULT_GCID='', G_ROOT='ใบเสร็จรายเดือน (เว็บ)', G={token:null,exp:0,root:null,folders:{}};
+const DEFAULT_GCID='630394753063-57c2i9cjlps2qfft50dbc6dghc4ia01q.apps.googleusercontent.com', G_ROOT='ใบเสร็จรายเดือน (เว็บ)', G={token:null,exp:0,root:null,folders:{}};
 function gcid(){let v='';try{v=localStorage.getItem('rc-gcid')||'';}catch(e){} return v||DEFAULT_GCID;}
 function gReady(){return !!G.token&&Date.now()<G.exp;}
 function gLogin(){return new Promise(async(res,rej)=>{
