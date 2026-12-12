@@ -4,174 +4,416 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ออกใบเสร็จค่าเช่ารายเดือน</title>
-<meta name="claude:search" content="เครื่องมือออกใบเสร็จรับเงินค่าเช่าห้องรายเดือนสำหรับอพาร์ตเมนต์ อัปโหลดไฟล์บัญชี Excel เลือกเดือน ตรวจตารางรายห้อง แล้วพิมพ์ใบเสร็จต้นฉบับและสำเนาทั้งเดือนเป็น A4 หรือ PDF Rent receipt generator from a monthly accounting workbook.">
+<meta name="claude:search" content="เครื่องมือออกใบเสร็จรับเงินค่าเช่าห้องรายเดือนสำหรับอพาร์ตเมนต์ ทำทีละขั้น: เปิดไฟล์บัญชี Excel เลือกเดือน ตรวจรายการรายห้อง แล้วพิมพ์ใบเสร็จต้นฉบับและสำเนาทั้งเดือนเป็น A4 หรือ PDF Rent receipt generator from a monthly accounting workbook.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600&family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- same two families from a second CDN, so the handwriting font still loads where Google Fonts is blocked -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mali@5.3.1/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mali@5.3.1/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mali@5.3.1/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun@5.3.1/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun@5.3.1/700.css">
 <style>
-/* layout: one working column — steps 1-2 on top, check table left + live receipt right */
+/* look: a ruled notebook on a desk — blue pen ink, red pencil, yellow highlighter, a tabby cat that walks you through 4 steps */
 :root{
-  --bg:#f3f1ec; --panel:#ffffff; --ink:#1d2733; --muted:#637083; --line:#d9d5cb;
-  --accent:#1f5f8b; --accent-ink:#ffffff; --ok:#1e7a4c; --warn:#a85d00; --bad:#b3261e; --tint:#e8eff5;
-  --display:"IBM Plex Sans Thai","Sarabun",system-ui,sans-serif; --body:"Sarabun","Leelawadee UI",Tahoma,sans-serif;
+  --desk:#E9EFF8; --bg:#E9EFF8; --panel:#ffffff; --grid:#E6EDFA; --ink:#1F2A4D; --muted:#3A4670; --line:#B9C8EA;
+  --accent:#1F3A8A; --accent-ink:#ffffff; --ok:#1F7A4D; --warn:#8A5200; --bad:#C73B2B; --tint:#EAF0FC;
+  --mark:#FFE66D; --mark-ink:#1F2A4D; --postit:#FFF1A6; --postit-ink:#1F2A4D; --tape:rgba(124,198,254,.75); --spine:#1F3A8A; --shadow:rgba(31,58,138,.16);
+  --f1:#FFF1A6; --f2:#DDF3E4; --f3:#FFE0D8; --f4:#E3E6FF; --f5:#D8ECFF;
+  --display:"Mali","Sarabun","Leelawadee UI",sans-serif; --body:"Sarabun","Leelawadee UI",Tahoma,sans-serif;
+  --hand:255px 18px 225px 18px / 18px 225px 18px 255px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
-  --bg:#12171d; --panel:#1b222b; --ink:#e7ebf0; --muted:#98a4b3; --line:#323c48;
-  --accent:#6fb1dc; --accent-ink:#0d1a24; --ok:#5fc592; --warn:#e5a54a; --bad:#f08a80; --tint:#22303c;}}
+  --desk:#0D121B; --bg:#0D121B; --panel:#1A2130; --grid:#222B3F; --ink:#E8ECF6; --muted:#AEB8D0; --line:#3B4868;
+  --accent:#9DB6FF; --accent-ink:#0E1730; --ok:#6FD3A0; --warn:#F0B45A; --bad:#FF9A8A; --tint:#232D44;
+  --mark:#665600; --mark-ink:#FFF6C9; --postit:#3F3A17; --postit-ink:#F6EFC8; --tape:rgba(124,198,254,.35); --spine:#2A3A6A; --shadow:rgba(0,0,0,.45);
+  --f1:#4A4215; --f2:#173D2A; --f3:#4A2520; --f4:#2B2F5E; --f5:#1C3A57;}}
 :root[data-theme="dark"]{color-scheme:dark;
-  --bg:#12171d; --panel:#1b222b; --ink:#e7ebf0; --muted:#98a4b3; --line:#323c48;
-  --accent:#6fb1dc; --accent-ink:#0d1a24; --ok:#5fc592; --warn:#e5a54a; --bad:#f08a80; --tint:#22303c;}
+  --desk:#0D121B; --bg:#0D121B; --panel:#1A2130; --grid:#222B3F; --ink:#E8ECF6; --muted:#AEB8D0; --line:#3B4868;
+  --accent:#9DB6FF; --accent-ink:#0E1730; --ok:#6FD3A0; --warn:#F0B45A; --bad:#FF9A8A; --tint:#232D44;
+  --mark:#665600; --mark-ink:#FFF6C9; --postit:#3F3A17; --postit-ink:#F6EFC8; --tape:rgba(124,198,254,.35); --spine:#2A3A6A; --shadow:rgba(0,0,0,.45);
+  --f1:#4A4215; --f2:#173D2A; --f3:#4A2520; --f4:#2B2F5E; --f5:#1C3A57;}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
-h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+html{background:var(--desk)}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.app{max-width:1280px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;cursor:pointer}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.app{max-width:1340px;margin:0 auto;padding:24px 20px 40px}
+.sheet{display:flex;background:var(--panel);border-radius:12px 24px 24px 12px;box-shadow:0 14px 34px var(--shadow)}
+.spine{flex:none;width:34px;border-radius:12px 0 0 12px;background-color:var(--spine);background-image:radial-gradient(circle at 50% 50%,var(--desk) 0,var(--desk) 6px,transparent 7px);background-size:34px 40px}
+.page{flex:1 1 0;min-width:0;padding:18px 28px 28px;border-radius:0 24px 24px 0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--panel);border:2px solid var(--accent);border-radius:22px;padding:16px 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:var(--hand);padding:6px 18px;cursor:pointer;font-family:var(--display);font-weight:600;font-size:16px;line-height:1.3;text-decoration:none}
+.btn:hover{background:var(--tint)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent);filter:brightness(1.12)}
+.btn.big{min-height:56px;padding:8px 28px;font-size:20px;font-weight:700}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.muted{color:var(--muted);font-size:14px}
-.step{font-family:var(--display);font-size:13px;color:var(--accent);letter-spacing:.02em}
+.btn svg{flex:none}
+.btn .wide{margin-left:-8px}
+.muted{color:var(--muted);font-size:15px}
+.step{font-family:var(--display);font-weight:700;font-size:15.5px;color:var(--accent)}
+.mark{background:var(--mark);color:var(--mark-ink);padding:0 8px;border-radius:6px 12px 8px 10px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:15px}
+.field input,.field select{border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:12px;padding:7px 12px;min-height:44px;min-width:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+
+/* header and view tabs */
+.head{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.brand h1{font-size:24px;font-weight:700;color:var(--accent)}
+.bld{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:16px}
+.bld select{border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:var(--hand);padding:6px 14px;min-height:44px;font-weight:700;max-width:100%}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools .btn{font-size:15px;padding:4px 14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{min-height:44px;border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:var(--hand);padding:6px 18px;cursor:pointer;font-family:var(--display);font-weight:600;font-size:16px}
+.tabs button:hover{background:var(--tint)}
+.tabs button[aria-selected="true"]{background:var(--mark);color:var(--mark-ink);font-weight:700}
+
+/* the 4-step flow */
+.wiz{display:flex;flex-direction:column;gap:18px;scroll-margin-top:64px}
+.hero{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
+.cat{flex:none;width:150px;height:150px}
+.bubble{flex:999 1 380px;min-width:0;position:relative;background:var(--panel);border:2.5px solid var(--accent);border-radius:26px 20px 28px 18px / 18px 28px 20px 26px;padding:14px 22px 16px}
+.bubble::before{content:"";position:absolute;left:-11px;top:44px;width:18px;height:18px;background:var(--panel);border-left:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg)}
+.stepno{font-family:var(--display);font-weight:700;font-size:16px;color:var(--bad)}
+.bubble h2{font-size:32px;line-height:1.4;font-weight:700;margin:2px 0 6px}
+.bubble p{margin:0;color:var(--muted)}
+.todo{flex:1 1 280px;min-width:0;background:var(--panel);border:2px solid var(--accent);border-radius:18px 26px 20px 28px / 26px 18px 28px 20px;padding:12px 14px 12px}
+.todo h3{font-size:17px;font-weight:700;color:var(--accent);margin:0 4px 2px}
+.todo ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.todo button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:none;background:none;border-radius:12px;padding:2px 6px;cursor:pointer;font-family:var(--display);font-weight:500;font-size:16.5px;color:var(--muted);text-align:left}
+.todo button:disabled{cursor:not-allowed;opacity:.6}
+.todo button:not(:disabled):hover{background:var(--tint)}
+.todo svg{flex:none}
+.todo .bx{stroke:var(--accent);stroke-width:2}
+.todo .ck{stroke:var(--ok);display:none}
+.todo .ar{stroke:var(--bad);display:none}
+.todo [data-state="done"] .ck,.todo [data-state="now"] .ar{display:block}
+.todo [data-state="now"]{color:var(--ink);font-weight:700}
+.todo [data-state="now"] .bx{stroke:var(--bad);stroke-width:2.6}
+.todo [data-state="now"] .lbl{background:var(--mark);color:var(--mark-ink);padding:0 8px;border-radius:6px 12px 8px 10px}
+.todo .sub{font-size:14px;font-weight:500;color:var(--muted);margin-left:auto;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start}
+.drop{border:2.5px dashed var(--accent);border-radius:18px;padding:22px 18px;text-align:center;background:var(--tint)}
+.drop.over{background:var(--mark);color:var(--mark-ink)}
+.drop strong{font-family:var(--display);font-size:20px}
+.postit{position:relative;background:var(--postit);color:var(--postit-ink);padding:26px 20px 20px;transform:rotate(1deg);box-shadow:4px 8px 0 var(--shadow);display:flex;flex-direction:column;gap:12px}
+.postit .tape{position:absolute;top:-12px;left:50%;width:96px;height:24px;margin-left:-48px;background:var(--tape);transform:rotate(-3deg)}
+.postit h3{font-size:20px;font-weight:700;color:var(--accent)}
+.postit .muted{color:var(--postit-ink)}
+.postit .row{margin-top:0}
+.postit .btn{width:100%}
+.postit details summary{cursor:pointer;font-family:var(--display);font-weight:600;min-height:44px;display:flex;align-items:center}
+.postit details[open]{display:flex;flex-direction:column;gap:8px}
+.side{display:flex;flex-direction:column;gap:20px;padding-top:8px;min-width:0}
+.yr+.yr{margin-top:16px}
+.yr h3{font-size:17px;font-weight:700;color:var(--accent);margin-bottom:8px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.chip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:66px;border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:16px 22px 18px 24px / 22px 16px 24px 18px;padding:8px 14px;cursor:pointer;text-align:left}
+.chip b{font-family:var(--display);font-size:18px}
+.chip span{font-size:14px;color:var(--muted)}
+.chip .tg{font-family:var(--display);font-weight:700;font-size:13.5px}
+.chip .tg.w{color:var(--warn)} .chip .tg.o{color:var(--ok)}
+.chip:hover{background:var(--tint)}
+.chip:disabled{opacity:.5;cursor:not-allowed}
+.chip[aria-pressed="true"]{background:var(--mark);color:var(--mark-ink)}
+.chip[aria-pressed="true"] span,.chip[aria-pressed="true"] .tg{color:var(--mark-ink)}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border-radius:var(--hand);padding:3px 14px;font-family:var(--display);font-weight:600;font-size:15px;border:2px solid var(--line);background:var(--panel)}
+.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.bad{color:var(--bad);border-color:var(--bad)} .pill.warn{color:var(--warn);border-color:var(--warn)}
+.cols3{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;align-items:start}
+.cols4{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
+.tw{overflow-x:auto;border:2px solid var(--accent);border-radius:18px;background:var(--panel)}
+table.list{border-collapse:separate;border-spacing:0;width:100%;font-size:15.5px;font-variant-numeric:tabular-nums}
+table.list th,table.list td{padding:7px 10px;border-bottom:1.5px dashed var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+table.list th{font-family:var(--display);font-size:15px;font-weight:600;color:var(--accent);background:var(--tint);border-bottom:2px solid var(--accent);position:sticky;top:0}
+table.list td.n,table.list th.n{text-align:right}
+table.list tbody tr{cursor:pointer}
+table.list tbody tr.sel td{background:var(--tint)}
+table.list tr.err td{color:var(--bad)}
+table.list tfoot td{font-weight:700;background:var(--tint);border-top:2px solid var(--accent);border-bottom:none}
+table.list tfoot tr+tr td{border-top:1.5px dashed var(--line)}
+#list td{white-space:normal;padding:8px 12px}
+#list th{padding:8px 12px}
+#list td.n{white-space:nowrap;font-size:19px}
+#list .c{width:56px}
+#list strong{display:block;font-size:17px}
+#list .sub{display:block;font-size:14.5px;color:var(--muted)}
+#list tr.err .sub{color:var(--bad)}
+#list .mt{display:none}
+.ck{display:flex;width:44px;height:44px;align-items:center;justify-content:center;cursor:pointer;margin:-6px 0 -6px -8px}
+.ck input{width:24px;height:24px;accent-color:var(--accent);cursor:pointer}
+.room{display:inline-block;min-width:60px;padding:1px 8px;border:2px solid var(--accent);border-radius:var(--hand);background:var(--tint);color:var(--ink);font-family:var(--display);font-weight:700;font-size:18px;text-align:center}
+.room.f1{background:var(--f1)} .room.f2{background:var(--f2)} .room.f3{background:var(--f3)} .room.f4{background:var(--f4)} .room.f5{background:var(--f5)}
+.tag{font-family:var(--display);font-weight:700;font-size:15px;color:var(--bad);text-decoration:underline wavy;text-underline-offset:3px}
+.tag.in{color:var(--ok)}
+.pvnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pvnav div{font-family:var(--display);font-weight:700;font-size:18px;text-align:center}
+.pvwrap{overflow-x:auto;background:var(--tint);border-radius:12px;padding:12px}
+.tot{font-family:var(--display);font-weight:700;font-size:24px;line-height:1.3}
+.wiznav{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--panel);border-top:2px dashed var(--accent);margin:0 -28px -28px;padding:12px 28px;border-radius:0 0 24px 0}
+.wiznav .sum{font-family:var(--display);font-weight:600;font-size:20px}
+.wiznav .end{margin-left:auto}
+
+/* 12-month overview, history, tax */
+.work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+.pv{position:sticky;top:12px}
+table.yr td,table.yr th{padding:5px 8px;font-size:14px}
+table.yr td.cell{cursor:pointer} table.yr td.cell:hover{background:var(--mark);color:var(--mark-ink)}
+table.yr th.dr{color:var(--warn)}
+table.yr td:first-child,table.yr th:first-child{position:sticky;left:0;background:var(--panel)}
+table.yr tfoot td:first-child{background:var(--tint)}
+table.yr .none{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{background:var(--panel);border:2px solid var(--accent);border-radius:18px 24px 20px 26px / 24px 18px 26px 20px;padding:12px 16px}
+.tile .k{font-size:14.5px;color:var(--muted)} .tile .v{font:700 26px/1.25 var(--display);font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .s{font-size:14px;color:var(--muted);margin-top:2px}
+.tile.hl{background:var(--mark);color:var(--mark-ink)} .tile.hl .k,.tile.hl .s{color:var(--mark-ink)}
+.taxgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+.chartbox{position:relative} .chartbox svg{width:100%;height:auto;display:block}
+.chartbox .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);border-radius:6px;padding:4px 8px;font-size:13.5px;white-space:nowrap;transform:translate(-50%,-110%)}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table.cmp td,table.cmp th{white-space:normal} table.cmp td.n,table.cmp th.n{white-space:nowrap}
+table.cmp tr.key td{font-weight:700;background:var(--tint)} table.cmp th.grp{text-align:center;border-left:1.5px dashed var(--line)}
+table.cmp td.best{box-shadow:inset 0 -3px 0 var(--ok)}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.note{border:2px dashed var(--warn);background:var(--panel);padding:8px 14px;border-radius:14px;font-size:15.5px}
+dialog{border:2.5px solid var(--accent);border-radius:22px;background:var(--panel);color:var(--ink);padding:20px;width:min(580px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(13,18,27,.5)}
+.form{display:grid;gap:10px;margin:12px 0}
+
+/* narrow screens: one column; phone: the sheet fills the screen, steps shrink to a strip, the action bar stays at the bottom */
+.page>*,.wiz>*,.v-tax>*,.work>*,.taxgrid>*,.cols>*,.cols3>*,.cols4>*{min-width:0}
+@media (max-width:1000px){.work,.taxgrid{grid-template-columns:minmax(0,1fr)} .pv{position:static}}
+@media (max-width:900px){.cols,.cols3,.cols4{grid-template-columns:minmax(0,1fr)} .side{padding-top:0} .cols3 .side,.cols4 .side{order:-1} .postit{transform:none}}
+@media (max-width:700px){
+  body{font-size:16px}
+  .app{padding:0}
+  .sheet{border-radius:0;box-shadow:none;min-height:100vh;min-height:100dvh}
+  .spine{display:none}
+  .page{padding:12px 12px 16px;border-radius:0;gap:12px}
+  .head{gap:8px}
+  .brand{width:100%;flex-wrap:nowrap} .brand h1{font-size:20px;white-space:nowrap} .brand svg{flex:none;width:34px;height:34px}
+  .bld{margin-left:auto;min-width:0} .bld span{display:none} .bld select{min-width:0;max-width:160px;padding:6px 10px}
+  .tools{width:100%;gap:6px} .tools .btn{flex:1 1 auto;padding:4px 8px;font-size:14.5px;white-space:nowrap} .btn .wide{display:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--panel);margin:0 -12px;padding:6px 12px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none} .tabs button{flex:none;white-space:nowrap;padding:6px 14px}
+  .wiz{gap:12px}
+  .hero{gap:8px 12px;align-items:flex-start;flex-wrap:nowrap}
+  .cat{width:74px;height:74px}
+  .bubble{flex:1 1 0;padding:8px 14px 10px} .bubble::before{top:24px}
+  .stepno{font-size:14.5px} .bubble h2{font-size:21px;margin:0 0 2px} .bubble p{font-size:15px}
+  .hero{flex-wrap:wrap} .cat{order:1} .bubble{order:2} .todo{order:0;flex:1 1 100%;padding:4px 6px}
+  .todo h3,.todo .sub{display:none}
+  .todo ol{flex-direction:row;gap:2px}
+  .todo li{flex:0 0 auto} .todo li.now{flex:1 1 auto}
+  .todo button{padding:2px 6px;gap:4px;font-size:16px} .todo .lbl{display:none} .todo [data-state="now"] .lbl{display:inline}
+  .panel{padding:12px;border-radius:18px}
+  .drop{padding:16px 12px} .drop strong{font-size:18px}
+  .chips{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px} .chip{padding:6px 10px;min-height:60px} .chip b{font-size:16.5px}
+  #list th.nt,#list td.nt{display:none} #list .mt{display:inline}
+  #list th,#list td{padding:6px 6px} #list td.n{font-size:17px} #list .c{width:44px}
+  .ck{margin:-6px -4px -6px -4px}
+  .room{min-width:50px;font-size:16.5px;padding:0 4px}
+  .postit{padding:22px 14px 14px}
+  .pvwrap{padding:8px}
+  .wiznav{margin:0 -12px -16px;padding:10px 12px;border-radius:0;gap:8px}
+  .wiznav .sum{width:100%;font-size:17px;order:-1}
+  .wiznav #btnNext{flex:1 1 auto}
+  .btn.big{font-size:18px;padding:8px 16px;min-height:52px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .tile{padding:10px 12px} .tile .v{font-size:21px} .tile .s{font-size:13px}
+  .inputs{grid-template-columns:repeat(2,minmax(0,1fr))} .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field input,.field select{width:100%}
+  table.list th,table.list td{padding:6px;font-size:14px}
+  .bar{align-items:stretch} .bar>.row{width:100%} .bar>.row .btn,.bar>.btn{flex:1 1 auto}
+  #fileInfo,#fileInfo2{overflow-wrap:anywhere}
+  table.cmp td:first-child{min-width:150px}
+  dialog{padding:14px;max-height:92vh;max-height:92dvh;overflow:auto} dialog .row{gap:8px} dialog .row>span{display:flex;flex-wrap:wrap;gap:8px}
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="catsym" viewBox="0 0 180 180">
+  <ellipse cx="88" cy="172" rx="54" ry="6" fill="#C9D6EE" opacity=".7"/>
+  <path d="M48 152q-32 4-30-24q1-13 11-13" stroke="#5A3312" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M48 152q-32 4-30-24q1-13 11-13" stroke="#F6A04D" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <ellipse cx="88" cy="130" rx="42" ry="38" fill="#F6A04D" stroke="#5A3312" stroke-width="2.5"/>
+  <ellipse cx="88" cy="140" rx="23" ry="25" fill="#FFE8C9"/>
+  <ellipse cx="68" cy="166" rx="13" ry="7" fill="#FFE8C9" stroke="#5A3312" stroke-width="2.5"/>
+  <ellipse cx="106" cy="166" rx="13" ry="7" fill="#FFE8C9" stroke="#5A3312" stroke-width="2.5"/>
+  <path d="M52 54l2-36 30 21z" fill="#F6A04D" stroke="#5A3312" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M124 54l-2-36-30 21z" fill="#F6A04D" stroke="#5A3312" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M59 44l1-17 14 10z" fill="#FFB8A3"/>
+  <path d="M117 44l-1-17-14 10z" fill="#FFB8A3"/>
+  <ellipse cx="88" cy="66" rx="44" ry="37" fill="#F6A04D" stroke="#5A3312" stroke-width="2.5"/>
+  <path d="M88 31v12M76 33l3 10M100 33l-3 10" stroke="#C96A1E" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="88" cy="81" rx="20" ry="14" fill="#FFE8C9"/>
+  <ellipse cx="56" cy="76" rx="6" ry="4" fill="#FFB8A3"/>
+  <ellipse cx="120" cy="76" rx="6" ry="4" fill="#FFB8A3"/>
+  <ellipse cx="70" cy="63" rx="5.5" ry="7" fill="#2B2118"/>
+  <ellipse cx="106" cy="63" rx="5.5" ry="7" fill="#2B2118"/>
+  <circle cx="72" cy="60" r="2" fill="#fff"/>
+  <circle cx="108" cy="60" r="2" fill="#fff"/>
+  <path d="M84 74h8l-4 5z" fill="#E8705A"/>
+  <path d="M88 79q-1 7-8 6M88 79q1 7 8 6" stroke="#5A3312" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <path d="M62 80l-19-3M62 86l-18 4M114 80l19-3M114 86l18 4" stroke="#5A3312" stroke-width="1.8" stroke-linecap="round"/>
+  <g transform="rotate(8 136 128)">
+    <rect x="114" y="100" width="46" height="58" rx="5" fill="#fff" stroke="#1F3A8A" stroke-width="2.5"/>
+    <rect x="128" y="95" width="18" height="9" rx="3" fill="#1F3A8A"/>
+    <path d="M121 116l4 4 7-8M121 131l4 4 7-8" stroke="#1F7A4D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M138 116h15M138 131h15M121 146h32" stroke="#B9C8EA" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <ellipse cx="114" cy="132" rx="9" ry="7" fill="#F6A04D" stroke="#5A3312" stroke-width="2.5"/>
+  <ellipse cx="60" cy="130" rx="8" ry="12" fill="#F6A04D" stroke="#5A3312" stroke-width="2.5"/>
+</symbol></svg>
 <div class="app" id="app">
+<div class="sheet">
+<div class="spine" aria-hidden="true"></div>
+<div class="page">
 
-<style>
-.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
-.head h1{font-size:24px}
-</style>
 <header class="head">
-  <div><h1>ออกใบเสร็จค่าเช่ารายเดือน</h1>
-  <div class="muted">อัปโหลดไฟล์บัญชี เลือกเดือน ตรวจตาราง แล้วพิมพ์หรือบันทึกใบเสร็จทั้งเดือน ไฟล์บัญชีถูกอ่านในเครื่องของคุณ ข้อมูลที่เก็บจะไปที่ Google Drive ของคุณเองเท่านั้น</div></div>
-  <span class="row" style="margin:0">
-    <label class="field" for="selBld" style="flex-direction:row;align-items:center;gap:6px">อาคาร<select id="selBld" style="border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;font-weight:700"></select></label>
+  <div class="brand">
+    <svg width="42" height="42" viewBox="40 12 96 96" aria-hidden="true"><use href="#catsym" x="0" y="0" width="180" height="180"/></svg>
+    <h1>ใบเสร็จค่าเช่า</h1>
+    <label class="bld" for="selBld"><span>อาคาร</span><select id="selBld" aria-label="อาคาร"></select></label>
+  </div>
+  <span class="tools">
+    <button class="btn" id="btnIssuer" type="button">ตั้งค่า<span class="wide">อาคาร / ผู้ออกใบเสร็จ</span></button>
     <button class="btn" id="btnAddBld" type="button">เพิ่มอาคาร</button>
-    <button class="btn" id="btnIssuer" type="button">ตั้งค่าอาคาร / ผู้ออกใบเสร็จ</button>
     <button class="btn" id="btnExport" type="button">ส่งออก Excel</button>
-    <a class="btn" id="lnkGuide" href="guide.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">คู่มือ</a>
+    <a class="btn" id="lnkGuide" href="guide.html" target="_blank" rel="noopener">คู่มือ</a>
   </span>
 </header>
-
-<style>
-.store{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px}
-.store select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;max-width:100%}
-.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 16px;cursor:pointer;font-family:var(--display)}
-.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-[hidden]{display:none!important}
-</style>
-<section class="panel store">
-  <div style="flex:1 1 320px"><span class="step">ที่เก็บข้อมูล</span>
-    <div id="gInfo" class="muted">Google Drive: ยังไม่ได้เข้าสู่ระบบ ทะเบียนใบเสร็จเก็บในเบราว์เซอร์เครื่องนี้ไปก่อน</div>
-    <div id="storeInfo" class="muted">โฟลเดอร์ในเครื่อง: ยังไม่ได้เชื่อม (ไม่จำเป็นถ้าใช้ Google Drive)</div></div>
-  <div class="row" style="margin:0">
-    <select id="selDriveFile" hidden aria-label="ไฟล์บัญชีในโฟลเดอร์"></select>
-    <button class="btn primary" id="btnG" type="button">เข้าสู่ระบบ Google Drive</button>
-    <button class="btn" id="btnDir" type="button">เชื่อมโฟลเดอร์ในเครื่อง</button>
-  </div>
-</section>
-<div class="muted" id="expInfo" aria-live="polite" hidden></div>
 <nav class="tabs" role="tablist" aria-label="มุมมอง">
   <button type="button" role="tab" data-tab="issue" aria-selected="true">ออกใบเสร็จรายเดือน</button>
   <button type="button" role="tab" data-tab="year" aria-selected="false">ภาพรวม 12 เดือน</button>
   <button type="button" role="tab" data-tab="hist" aria-selected="false">ใบเสร็จย้อนหลัง</button>
   <button type="button" role="tab" data-tab="tax" aria-selected="false">ภาษี ภ.ง.ด.94 / 90</button>
 </nav>
+<div class="muted" id="expInfo" aria-live="polite" hidden></div>
 
-<style>
-.top{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
-@media (max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
-.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;background:var(--tint)}
-.drop.over{border-color:var(--accent)}
-.drop strong{font-family:var(--display)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
-.field{display:flex;flex-direction:column;gap:4px;font-size:14px}
-.field input,.field select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;min-width:0}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
-</style>
-<section class="top v-issue">
-  <div class="panel">
-    <div class="step">ขั้นที่ 1 · ไฟล์บัญชี</div>
-    <div class="drop" id="drop">
-      <strong>ลากไฟล์ .xlsx มาวางที่นี่</strong>
-      <div class="muted">ไฟล์ "รายงานบัญชีภาษี" ที่มีชีตรายเดือน เช่น "กรกฎาคม 2569"</div>
-      <div class="row" style="justify-content:center">
-        <label class="btn primary" for="file">เลือกไฟล์บัญชี</label>
-        <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
-        <button class="btn" id="btnSample" type="button">ดูด้วยข้อมูลตัวอย่าง</button>
+<section class="wiz v-issue" id="wiz">
+  <div class="hero">
+    <svg class="cat" viewBox="0 0 180 180" role="img" aria-label="เหมียวเฝ้าตึก แมวส้มถือกระดานตรวจรายการ"><use href="#catsym"/></svg>
+    <div class="bubble" aria-live="polite">
+      <div class="stepno" id="wizNo">ขั้นที่ 1 จาก 4</div>
+      <h2><span id="wizTitle">เปิดไฟล์บัญชี</span> <span class="mark" id="monthTitle" hidden></span></h2>
+      <p id="wizSay"></p>
+    </div>
+    <div class="todo">
+      <h3>รายการที่ต้องทำ</h3>
+      <ol id="wizTodo">
+        <li><button type="button" data-go="1"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect class="bx" x="3" y="5" width="18" height="18" rx="4"/><path class="ck" d="M7 13l5 5 11-14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="ar" d="M8 14h8M13 10l4 4-4 4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>1</span><span class="lbl">เปิดไฟล์บัญชี</span></button></li>
+        <li><button type="button" data-go="2"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect class="bx" x="3" y="5" width="18" height="18" rx="4"/><path class="ck" d="M7 13l5 5 11-14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="ar" d="M8 14h8M13 10l4 4-4 4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>2</span><span class="lbl">เลือกเดือน</span><span class="sub" id="todoMonth"></span></button></li>
+        <li><button type="button" data-go="3"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect class="bx" x="3" y="5" width="18" height="18" rx="4"/><path class="ck" d="M7 13l5 5 11-14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="ar" d="M8 14h8M13 10l4 4-4 4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>3</span><span class="lbl">ตรวจรายการ</span></button></li>
+        <li><button type="button" data-go="4"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect class="bx" x="3" y="5" width="18" height="18" rx="4"/><path class="ck" d="M7 13l5 5 11-14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="ar" d="M8 14h8M13 10l4 4-4 4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>4</span><span class="lbl">ออกใบเสร็จ</span></button></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="pane cols" data-step="1">
+    <div class="panel">
+      <div class="drop" id="drop">
+        <strong>ลากไฟล์บัญชี .xlsx มาวางที่นี่</strong>
+        <div class="muted">ไฟล์ "รายงานบัญชีภาษี" ที่มีชีตรายเดือน เช่น "กรกฎาคม 2569"</div>
+        <div class="row" style="justify-content:center">
+          <button class="btn primary" id="btnPick" type="button">เลือกไฟล์บัญชี</button>
+          <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+          <button class="btn" id="btnSample" type="button">ดูด้วยข้อมูลตัวอย่าง</button>
+        </div>
+        <div class="muted" style="margin-top:10px">ยังไม่มีไฟล์บัญชี? <a href="template.xlsx" download="แม่แบบไฟล์บัญชี สำหรับออกใบเสร็จ.xlsx">ดาวน์โหลดแม่แบบไฟล์บัญชี (.xlsx)</a> แล้วกรอกช่องสีเหลือง</div>
       </div>
-      <div class="muted" style="margin-top:8px">ยังไม่มีไฟล์บัญชี? <a href="template.xlsx" download="แม่แบบไฟล์บัญชี สำหรับออกใบเสร็จ.xlsx">ดาวน์โหลดแม่แบบไฟล์บัญชี (.xlsx)</a> แล้วกรอกช่องสีเหลือง</div>
+      <div class="muted" id="fileInfo" style="margin-top:10px">กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)</div>
     </div>
-    <div class="muted" id="fileInfo" style="margin-top:8px">กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)</div>
+    <aside class="side">
+      <div class="postit">
+        <span class="tape" aria-hidden="true"></span>
+        <h3>ที่เก็บข้อมูล</h3>
+        <div id="gInfo" class="muted">Google Drive: ยังไม่ได้เข้าสู่ระบบ ทะเบียนใบเสร็จเก็บในเบราว์เซอร์เครื่องนี้ไปก่อน</div>
+        <div id="storeInfo" class="muted">โฟลเดอร์ในเครื่อง: ยังไม่ได้เชื่อม (ไม่จำเป็นถ้าใช้ Google Drive)</div>
+        <select id="selDriveFile" hidden aria-label="ไฟล์บัญชีในโฟลเดอร์" style="border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:12px;padding:7px 12px;min-height:44px;max-width:100%"></select>
+        <button class="btn primary" id="btnG" type="button">เข้าสู่ระบบ Google Drive</button>
+        <button class="btn" id="btnDir" type="button">เชื่อมโฟลเดอร์ในเครื่อง</button>
+      </div>
+    </aside>
   </div>
-  <div class="panel">
-    <div class="step">ขั้นที่ 2 · เดือนและเลขที่ใบเสร็จ</div>
-    <div class="opts">
-      <label class="field" for="selMonth">เดือน (ชีต)<select id="selMonth"></select></label>
-      <label class="field" for="inDate">วันที่ออกใบเสร็จ<input id="inDate" type="date"></label>
-      <label class="field" for="inPrefix">อักษรนำเลขที่<input id="inPrefix" type="text" value="RM" maxlength="6"></label>
-      <label class="field" for="inStart">เลขเริ่ม (ถ้าชีตไม่มีคอลัมน์บิล)<input id="inStart" type="number" min="1" value="1"></label>
-    </div>
-    <div class="muted" style="margin-top:10px">เลขที่ใบเสร็จ = อักษรนำ + ปี 2 หลัก + เดือน + /ลำดับ เช่น RM6907/001 โดยลำดับใช้จากคอลัมน์ "บิล" ของชีต</div>
-  </div>
-</section>
 
-<style>
-.work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}.pv{position:static}}
-.checks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
-.pill{border-radius:999px;padding:3px 12px;font-size:14px;border:1px solid var(--line);background:var(--tint)}
-.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.bad{color:var(--bad);border-color:var(--bad)} .pill.warn{color:var(--warn);border-color:var(--warn)}
-.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
-table.list{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
-table.list th,table.list td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-table.list th{font-family:var(--display);font-size:13px;color:var(--muted);background:var(--tint);position:sticky;top:0}
-table.list td.n,table.list th.n{text-align:right}
-table.list tbody tr{cursor:pointer}
-table.list tbody tr.sel{background:var(--tint);box-shadow:inset 3px 0 0 var(--accent)}
-table.list tr.err td{color:var(--bad)}
-.tag{font-size:12.5px;border-radius:4px;padding:1px 6px;border:1px solid var(--line);color:var(--muted)}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
-.pv{position:sticky;top:12px}
-.pvwrap{overflow-x:auto;background:var(--tint);border-radius:8px;padding:12px}
-</style>
-<section class="work v-issue">
-  <div class="panel">
-    <div class="step">ขั้นที่ 3 · ตรวจรายการก่อนออกใบเสร็จ</div>
-    <h2 id="monthTitle" style="font-size:19px;margin-top:2px"></h2>
+  <div class="pane panel" data-step="2" hidden>
+    <div id="monthChips"></div>
+    <div class="row" style="margin-top:16px;justify-content:space-between;align-items:flex-end">
+      <label class="field" for="selMonth" style="flex:0 1 320px">หรือเลือกจากรายการ<select id="selMonth"></select></label>
+      <div class="muted" id="fileInfo2" style="flex:1 1 280px;text-align:right"></div>
+    </div>
+  </div>
+
+  <div class="pane" data-step="3" hidden style="display:flex;flex-direction:column;gap:14px">
     <div class="checks" id="checks"></div>
-    <div class="tw"><table class="list" id="list"><thead><tr>
-      <th><input type="checkbox" id="chkAll" checked aria-label="เลือกทั้งหมด"></th><th>เลขที่</th><th>ห้อง</th><th>ชื่อผู้เช่า</th>
-      <th class="n">ค่าเช่า</th><th class="n">ไฟ</th><th class="n">น้ำ</th><th class="n">รวม</th><th>หมายเหตุ</th></tr></thead><tbody></tbody></table></div>
-    <div class="bar">
-      <div class="muted" id="selInfo"></div>
-      <span class="row" style="margin:0"><button class="btn" id="btnPrint" type="button">พิมพ์ใบเสร็จที่เลือก</button>
-      <button class="btn primary" id="btnPdf" type="button">บันทึก PDF ลง Drive</button></span>
+    <div class="cols3">
+      <div class="tw"><table class="list" id="list"><thead><tr>
+        <th class="c"><label class="ck"><input type="checkbox" id="chkAll" checked aria-label="เลือกทั้งหมด"></label></th><th>ห้อง</th><th>ผู้เช่าและรายการ</th><th class="nt">หมายเหตุ</th><th class="n">รวม (บาท)</th></tr></thead><tbody></tbody>
+        <tfoot><tr><td></td><td></td><td id="listCount"></td><td class="nt"></td><td class="n" id="listSum"></td></tr></tfoot></table></div>
+      <aside class="side">
+        <div class="postit">
+          <span class="tape" aria-hidden="true"></span>
+          <h3>ใบเสร็จชุดนี้</h3>
+          <label class="field" for="inDate">วันที่ออกใบเสร็จ<input id="inDate" type="date"></label>
+          <div>เลขที่ใบเสร็จ<strong id="noRange" style="display:block;font-family:var(--display)"></strong></div>
+          <details>
+            <summary>แก้อักษรนำ หรือเลขเริ่ม</summary>
+            <label class="field" for="inPrefix">อักษรนำเลขที่<input id="inPrefix" type="text" value="RM" maxlength="6"></label>
+            <label class="field" for="inStart">เลขเริ่ม (ถ้าชีตไม่มีคอลัมน์บิล)<input id="inStart" type="number" min="1" value="1"></label>
+            <div class="muted">เลขที่ใบเสร็จ = อักษรนำ + ปี 2 หลัก + เดือน + /ลำดับ เช่น RM6907/001 โดยลำดับใช้จากคอลัมน์ "บิล" ของชีต</div>
+          </details>
+          <button class="btn" id="btnPeek" type="button">ดูตัวอย่างใบเสร็จ</button>
+        </div>
+      </aside>
     </div>
-    <div class="muted" id="pdfInfo" style="margin-top:8px" aria-live="polite"></div>
-    <div class="row" id="draftBox" hidden style="margin-top:8px"><span class="pill warn" id="draftInfo"></span><button class="btn" id="btnDraftClear" type="button">ล้างงานค้างเดือนนี้</button></div>
-    <div class="muted" id="printHint" hidden style="margin-top:8px">หน้าตัวอย่างนี้เปิดอยู่ในกรอบแสดงผลซึ่งปิดการสั่งพิมพ์ไว้ ปุ่มพิมพ์จะใช้ได้เมื่อเปิดหน้าเว็บจาก GitHub Pages โดยตรง</div>
   </div>
-  <div class="panel pv">
-    <div class="step">ขั้นที่ 4 · ตัวอย่างใบเสร็จ (คลิกแถวในตารางเพื่อดู)</div>
-    <div class="muted" style="margin:2px 0 8px">ช่องสีเหลืองอ่อนแก้ได้ เช่น ที่อยู่ เลขผู้เสียภาษีของผู้เช่า หรือใส่เลขมิเตอร์ต่อท้ายรายการ (สีเหลืองไม่ถูกพิมพ์)</div>
-    <div class="pvwrap"><div id="preview"></div></div>
+
+  <div class="pane cols4" data-step="4" hidden>
+    <div class="panel">
+      <div class="pvnav">
+        <button class="btn" id="btnPrevR" type="button" aria-label="ใบก่อนหน้า"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div id="pvPos"></div>
+        <button class="btn" id="btnNextR" type="button" aria-label="ใบถัดไป"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="muted" style="margin:2px 0 8px">ช่องสีเหลืองอ่อนแก้ได้ เช่น ที่อยู่ เลขผู้เสียภาษีของผู้เช่า หรือใส่เลขมิเตอร์ต่อท้ายรายการ (สีเหลืองไม่ถูกพิมพ์)</div>
+      <div class="pvwrap"><div id="preview"></div></div>
+    </div>
+    <aside class="side">
+      <div class="postit">
+        <span class="tape" aria-hidden="true"></span>
+        <h3>พร้อมออกใบเสร็จ</h3>
+        <div class="tot" id="outSum"></div>
+        <button class="btn primary big" id="btnPdf" type="button">บันทึก PDF ลง Drive</button>
+        <button class="btn big" id="btnPrint" type="button">พิมพ์ใบเสร็จที่เลือก</button>
+        <div class="muted" id="pdfInfo" aria-live="polite"></div>
+        <div class="muted" id="printHint" hidden>หน้าตัวอย่างนี้เปิดอยู่ในกรอบแสดงผลซึ่งปิดการสั่งพิมพ์ไว้ ปุ่มพิมพ์จะใช้ได้เมื่อเปิดหน้าเว็บจาก GitHub Pages โดยตรง</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="row" id="draftBox" hidden style="margin-top:0"><span class="pill warn" id="draftInfo"></span><button class="btn" id="btnDraftClear" type="button">ล้างงานค้างเดือนนี้</button></div>
+  <div class="wiznav">
+    <button class="btn" id="btnBack" type="button">ย้อนกลับ</button>
+    <div class="sum" id="selInfo"></div>
+    <button class="btn primary big end" id="btnNext" type="button"><span id="btnNextT">ถัดไป</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div>
 </section>
 
-<style>
-table.yr td,table.yr th{padding:5px 8px;font-size:13.5px}
-table.yr td.cell{cursor:pointer} table.yr td.cell:hover{background:var(--tint);outline:1px solid var(--accent)}
-table.yr th.dr{color:var(--warn)} table.yr tfoot td{font-weight:700;background:var(--tint);border-top:2px solid var(--line)}
-table.yr td:first-child,table.yr th:first-child{position:sticky;left:0;background:var(--panel)}
-table.yr .none{color:var(--muted)}
-</style>
 <section class="panel v-year" hidden>
   <div class="bar" style="margin-top:0">
-    <div><div class="step">ภาพรวมทั้งปี · ยอดเก็บรายห้อง 12 เดือน</div><h2 id="yearTitle" style="font-size:19px"></h2></div>
+    <div><div class="step">ภาพรวมทั้งปี · ยอดเก็บรายห้อง 12 เดือน</div><h2 id="yearTitle" style="font-size:20px"></h2></div>
     <span class="row" style="margin:0"><label class="field" for="yrScope">แสดง<select id="yrScope"><option value="one">อาคารนี้ รายห้อง</option><option value="all">รวมทุกอาคาร</option></select></label>
     <label class="field" for="selYear">ปี<select id="selYear"></select></label></span>
   </div>
@@ -197,27 +439,9 @@ table.yr .none{color:var(--muted)}
   </div>
 </section>
 
-<style>
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.tile .k{font-size:13.5px;color:var(--muted)} .tile .v{font:600 26px/1.2 var(--display);font-variant-numeric:tabular-nums;margin-top:2px}
-.tile .s{font-size:13.5px;color:var(--muted);margin-top:2px}
-.tile.hl{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
-.taxgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:1000px){.taxgrid{grid-template-columns:minmax(0,1fr)}}
-.chartbox{position:relative} .chartbox svg{width:100%;height:auto;display:block}
-.chartbox .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap;transform:translate(-50%,-110%)}
-.legend{display:flex;gap:16px;font-size:13.5px;color:var(--muted);margin-top:4px}
-.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-table.cmp td,table.cmp th{white-space:normal} table.cmp td.n,table.cmp th.n{white-space:nowrap}
-table.cmp tr.key td{font-weight:700;background:var(--tint)} table.cmp th.grp{text-align:center;border-left:1px solid var(--line)}
-table.cmp td.best{box-shadow:inset 0 -3px 0 var(--ok)}
-.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.note{border-left:4px solid var(--warn);background:var(--tint);padding:8px 12px;border-radius:6px;font-size:14.5px}
-</style>
 <section class="v-tax" hidden style="display:flex;flex-direction:column;gap:16px">
   <div class="bar" style="margin:0">
-    <div><div class="step">ประมาณการภาษีเงินได้บุคคลธรรมดา · ค่าเช่าอาคาร ม.40(5)</div><h2 id="taxTitle" style="font-size:19px"></h2></div>
+    <div><div class="step">ประมาณการภาษีเงินได้บุคคลธรรมดา · ค่าเช่าอาคาร ม.40(5)</div><h2 id="taxTitle" style="font-size:20px"></h2></div>
     <span class="row" style="margin:0"><label class="field" for="taxScope">ผู้เสียภาษี / อาคาร<select id="taxScope"></select></label>
       <label class="field" for="taxYear">ปีภาษี<select id="taxYear"></select></label>
       <button class="btn" id="btnTaxPrefill" type="button">ดึงค่าลดหย่อนจากไฟล์บัญชี</button></span>
@@ -237,40 +461,17 @@ table.cmp td.best{box-shadow:inset 0 -3px 0 var(--ok)}
       <div class="step">ค่าที่ใช้คำนวณ (แก้ได้ บันทึกในเบราว์เซอร์นี้แยกตามปี)</div>
       <div class="inputs" id="taxInputs" style="margin-top:8px"></div>
       <div class="step" style="margin-top:16px">กำหนดยื่นแบบและเอกสารที่ต้องเตรียม</div>
-      <div id="taxFiling" style="font-size:15px;margin-top:6px"></div>
+      <div id="taxFiling" style="font-size:15.5px;margin-top:6px"></div>
     </div>
   </div>
   <div class="muted">ตัวเลขในหน้านี้เป็นประมาณการจากไฟล์บัญชีและค่าที่กรอก ไม่ใช่คำแนะนำทางภาษีจากผู้ประกอบวิชาชีพ ตรวจกับแบบของกรมสรรพากรหรือผู้ทำบัญชีก่อนยื่นจริง</div>
 </section>
 
-<style>
-/* phone layout: one column, tabs in a sticky scrolling strip, compact panels, 2-up tiles */
-.app>*,.v-tax>*,.work>*,.taxgrid>*,.top>*{min-width:0}
-@media (max-width:700px){
-  .app{padding:12px 12px 40px;gap:12px}
-  .head h1{font-size:20px} .head>div>.muted{display:none}
-  .head .row{width:100%} .head .row .btn{flex:1 1 auto;padding:8px 10px}
-  .panel{padding:12px} .store{padding:10px 12px} .store .row{width:100%} .store .row .btn{flex:1 1 auto}
-  .tabs{flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -12px;padding:6px 12px;scrollbar-width:none}
-  .tabs::-webkit-scrollbar{display:none} .tabs button{flex:none;white-space:nowrap}
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .tile{padding:10px 12px} .tile .v{font-size:21px} .tile .s{font-size:12.5px}
-  .inputs{grid-template-columns:repeat(2,minmax(0,1fr))} .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .field input,.field select{width:100%}
-  table.list th,table.list td{padding:6px;font-size:13.5px}
-  .bar{align-items:stretch} .bar>.row{width:100%} .bar>.row .btn,.bar>.btn{flex:1 1 auto}
-  .pvwrap{padding:8px}
-  #fileInfo{overflow-wrap:anywhere}
-  table.cmp td:first-child{min-width:150px}
-  dialog{padding:14px;max-height:92dvh;overflow:auto} dialog .row{gap:8px} dialog .row>span{display:flex;flex-wrap:wrap;gap:8px}
-}
-</style>
-<style>
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:20px;width:min(560px,calc(100% - 32px))}
-dialog::backdrop{background:rgba(0,0,0,.45)}
-.form{display:grid;gap:10px;margin:12px 0}
-</style>
+</div>
+</div>
+
 <dialog id="dlg">
-  <h2 style="font-size:19px">ตั้งค่าอาคารและผู้ออกใบเสร็จ</h2>
+  <h2 style="font-size:20px">ตั้งค่าอาคารและผู้ออกใบเสร็จ</h2>
   <div class="muted">ตั้งค่าแยกรายอาคาร เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น อาคารที่เลขผู้เสียภาษีเดียวกันจะถูกรวมคำนวณภาษีด้วยกัน</div>
   <div class="form">
     <label class="field" for="isBld">ชื่ออาคาร (ใช้เป็นชื่อโฟลเดอร์และในรายงานรวม)<input id="isBld" type="text"></label>
@@ -313,7 +514,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .a4 .pair{zoom:.594} .a4.isdraft .pair{zoom:.565}
 @page{size:A4;margin:0}
 @media print{
-  body{background:#fff}
+  html,body{background:#fff}
   #app{display:none!important}
   #printArea{display:block}
   .rc [contenteditable]{background:none}
@@ -410,7 +611,8 @@ let cb=buildings[0], issuer=cb.issuer;
 function saveBuildings(){if(typeof gReady==='function'&&gReady())gRoot().then(r=>gPut(BLD_FILE,r,new Blob([JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,issuer:b.issuer,prefix:b.prefix,file:b.file||''})))]),'application/json')).catch(()=>{});
   try{localStorage.setItem('rc-buildings',JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,issuer:b.issuer,prefix:b.prefix,file:b.file||''}))));}catch(e){}}
 const rk=e=>(e.bld||'')+'|'+e.no, bldName=id=>(buildings.find(b=>b.id===id)||{}).name||'', safeName=n=>String(n||'อาคาร').replace(/[\\/:*?"<>|]/g,'-').trim()||'อาคาร';
-let months=[],cur=null,receipts=[],selIdx=0;
+let months=[],cur=null,receipts=[],selIdx=0,step=1;
+const STEP_NAMES=['เปิดไฟล์บัญชี','เลือกเดือน','ตรวจรายการ','ออกใบเสร็จ'];
 let register=[]; try{register=JSON.parse(localStorage.getItem('rc-register')||'[]');}catch(e){}
 register.forEach(e=>{if(!e.bld)e.bld=buildings[0].id;});
 let histSel=null, dirHandle=null, taxPrefill=null;
@@ -441,7 +643,7 @@ function saveDraft(){ if(!cur||cur.sample)return; const rows={};
   if(!Object.keys(rows).length&&date===defDate()&&start===1)delete drafts[dk()]; else drafts[dk()]={date,start,rows,at:Date.now()};
   persistDrafts(); showDraft();
 }
-function showDraft(){const d=cur&&drafts[dk()]; $('draftBox').hidden=!d; if(!d)return;
+function showDraft(){const d=cur&&drafts[dk()]; $('draftBox').hidden=!d||step<3; if(!d)return;
   const n=Object.keys(d.rows||{}).length, off=Object.values(d.rows||{}).filter(x=>x.on===false).length;
   $('draftInfo').textContent=`งานค้างของเดือนนี้ถูกบันทึกไว้: แก้หรือยกเว้นไว้ ${n} ห้อง${off?` (ไม่เลือก ${off} ห้อง)`:''} · บันทึกล่าสุด ${new Date(d.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}`;}
 function compute(){
@@ -530,14 +732,19 @@ function render(){
     if(diff)pills.push(`<span class="pill bad">เลขที่ซ้ำกับทะเบียนแต่ยอดต่างกัน ${diff} ใบ</span>`);
   }
   $('checks').innerHTML=pills.join('');
-  $('list').tBodies[0].innerHTML=receipts.map((r,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''} ${r.ok?'':'err'}">
-    <td><input type="checkbox" data-on="${i}" ${r.on?'checked':''} aria-label="เลือกห้อง ${esc(r.x.room)}"></td><td>${esc(r.no)}</td><td>${esc(r.x.room)}</td><td>${esc(r.x.name)}</td>
-    <td class="n">${fmt0(r.x.rent+r.x.common)}</td><td class="n">${fmt0(r.x.eA+r.x.sA)}</td><td class="n">${fmt0(r.x.wA+r.x.pA)}</td><td class="n"><b>${fmt(r.sum)}</b></td>
-    <td>${r.x.status?`<span class="tag">${esc(r.x.status)}</span>`:''}${r.ok?'':' ชีต '+fmt(r.x.total)}</td></tr>`).join('');
+  $('list').tBodies[0].innerHTML=receipts.map((r,i)=>{const x=r.x, parts=[];
+    if(x.rent+x.common)parts.push('ค่าเช่า '+fmt0(x.rent+x.common)); if(x.eA+x.sA)parts.push('ไฟ '+fmt0(x.eA+x.sA)); if(x.wA+x.pA)parts.push('น้ำ '+fmt0(x.wA+x.pA));
+    const tag=x.status?`<span class="tag${/เข้า|ใหม่/.test(x.status)?' in':''}">${esc(x.status)}</span>`:'', diff=r.ok?'':' ชีต '+fmt(x.total);
+    return `<tr data-i="${i}" class="${i===selIdx?'sel':''} ${r.ok?'':'err'}">
+    <td class="c"><label class="ck"><input type="checkbox" data-on="${i}" ${r.on?'checked':''} aria-label="ออกใบเสร็จห้อง ${esc(x.room)}"></label></td>
+    <td><span class="room f${esc(String(x.room).charAt(0))}">${esc(x.room)}</span></td>
+    <td><strong>${esc(x.name)}</strong><span class="sub">${parts.join(' · ')||'ไม่มียอด'}</span><span class="sub">${esc(r.no)}<span class="mt">${tag||diff?' · ':''}${tag}${diff}</span></span></td>
+    <td class="nt">${tag}${diff}</td><td class="n"><b>${fmt(r.sum)}</b></td></tr>`;}).join('');
   const on=receipts.filter(r=>r.on);
-  $('selInfo').textContent=`เลือก ${on.length} ใบ รวม ${fmt(on.reduce((s,r)=>s+r.sum,0))} บาท`;
+  $('selInfo').innerHTML=`เลือก ${on.length} ใบ · รวม <span class="mark">${fmt(on.reduce((s,r)=>s+r.sum,0))}</span> บาท`;
+  $('listCount').textContent=`รวม ${receipts.length} ใบ`; $('listSum').textContent=fmt(sum);
   $('btnPrint').disabled=!on.length; $('chkAll').checked=on.length===receipts.length&&on.length>0;
-  renderPreview();fitPreview();showDraft();
+  updateWiz();renderPreview();fitPreview();showDraft();
 }
 function renderPreview(){const r=receipts[selIdx]; $('preview').innerHTML=r?receiptHTML(r,false,true):'<div class="muted">ไม่มีรายการ</div>';}
 function fit(id){const el=$(id),cs=getComputedStyle(el.parentElement),w=el.parentElement.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),rc=el.firstElementChild;el.style.zoom=1;if(rc&&w>0&&rc.offsetWidth>w)el.style.zoom=(w/rc.offsetWidth).toFixed(3);}
@@ -547,6 +754,7 @@ window.addEventListener('resize',fitPreview);
 /* ---------- เหตุการณ์ ---------- */
 $('list').addEventListener('click',e=>{
   const cb=e.target.closest('input[data-on]'); if(cb){receipts[+cb.dataset.on].on=cb.checked;render();saveDraft();return;}
+  if(e.target.closest('label.ck'))return;
   const tr=e.target.closest('tr[data-i]'); if(tr){selIdx=+tr.dataset.i;render();}
 });
 $('chkAll').addEventListener('change',e=>{receipts.forEach(r=>r.on=e.target.checked);render();saveDraft();});
@@ -564,7 +772,7 @@ async function loadFile(f){
   try{
     const buf=await f.arrayBuffer(); const wb=XLSX.read(buf,{type:'array'}); const ms=parseWorkbook(wb); try{taxPrefill=parseTaxPrefill(wb);}catch(e){taxPrefill=null;} cb.taxPrefill=taxPrefill;
     if(!ms.length){$('fileInfo').textContent=`ไม่พบชีตรายเดือนใน "${f.name}" ชื่อชีตต้องเป็นรูปแบบ "กรกฎาคม 2569" และมีหัวตาราง "ห้อง" ในคอลัมน์ A`;return;}
-    selIdx=0;receipts=[];taxFrom='';setMonths(ms,`ไฟล์: ${f.name} · พบ ${ms.length} เดือน`);if(!document.querySelector('.v-tax').hidden)renderTax();
+    selIdx=0;receipts=[];taxFrom='';setMonths(ms,`ไฟล์: ${f.name} · พบ ${ms.length} เดือน`);goStep(2);if(!document.querySelector('.v-tax').hidden)renderTax();
     await saveFile(cb,buf,f.name);
   }catch(err){$('fileInfo').textContent='เปิดไฟล์ไม่ได้: ไฟล์ต้องเป็น Excel (.xlsx) ลองบันทึกไฟล์ใหม่แล้วอัปโหลดอีกครั้ง';}
 }
@@ -580,7 +788,7 @@ async function saveFile(b,buf,name){
 async function restoreFiles(){let any=false;
   for(const b of buildings){try{const r=await idb('readonly',st=>st.get('file:'+b.id));
     if(r&&parseInto(b,r.buf,r.name)){b.info+=` · ไฟล์ที่บันทึกไว้เมื่อ ${new Date(r.at).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})}`;any=true;}}catch(e){}}
-  if(any&&cb.months.length&&!cb.months[0].sample){taxPrefill=cb.taxPrefill;selIdx=0;receipts=[];taxFrom='';setMonths(cb.months,cb.info);refreshTabs();}
+  if(any&&cb.months.length&&!cb.months[0].sample){taxPrefill=cb.taxPrefill;selIdx=0;receipts=[];taxFrom='';setMonths(cb.months,cb.info);refreshTabs();goStep(2);}
 }
 async function syncDrive(){
   const root=await gRoot();
@@ -601,7 +809,7 @@ const drop=$('drop');
 ['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('over');}));
 drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f);});
-$('btnSample').addEventListener('click',()=>{selIdx=0;receipts=[];taxPrefill=null;cb.taxPrefill=null;taxFrom='';setMonths(sampleMonths(),'กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)');});
+$('btnSample').addEventListener('click',()=>{selIdx=0;receipts=[];taxPrefill=null;cb.taxPrefill=null;taxFrom='';setMonths(sampleMonths(),'กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)');goStep(2,true);});
 
 function printReceipts(list){
   $('printArea').innerHTML=list.map(r=>`<div class="a4${r.draft?' isdraft':''}"><div class="pair">${receiptHTML(r,false,false)}${receiptHTML(r,true,false)}</div></div>`).join('');
@@ -676,7 +884,7 @@ function selectBuilding(id){
   if(dirHandle&&cb.file&&!cb.months.length)openDriveFile(cb.file);
   $('taxScope').innerHTML=''; refreshTabs();
 }
-$('selBld').addEventListener('change',e=>selectBuilding(e.target.value));
+$('selBld').addEventListener('change',e=>{selectBuilding(e.target.value);goStep(2,true);});
 $('btnAddBld').addEventListener('click',()=>{const b={id:'b'+Date.now().toString(36),name:'อาคาร '+(buildings.length+1),issuer:{...cb.issuer},prefix:cb.prefix,file:'',months:[],taxPrefill:null,info:''};
   buildings.push(b);saveBuildings();selectBuilding(b.id);$('btnIssuer').click();});
 $('tplFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -732,7 +940,7 @@ $('selYear').addEventListener('change',renderYear); $('yrScope').addEventListene
 $('yearTable').addEventListener('click',e=>{const td=e.target.closest('td.cell');if(!td)return;
   if(td.dataset.b&&td.dataset.b!==cb.id)selectBuilding(td.dataset.b);
   $('selMonth').value=td.dataset.m; receipts=[]; chooseMonth();
-  const i=td.dataset.room==null?0:receipts.findIndex(r=>String(r.room)===td.dataset.room); selIdx=Math.max(0,i); showTab('issue'); render();});
+  const i=td.dataset.room==null?0:receipts.findIndex(r=>String(r.room)===td.dataset.room); selIdx=Math.max(0,i); showTab('issue'); goStep(receipts[selIdx]&&receipts[selIdx].on?4:3);});
 
 /* ---------- ทะเบียนใบเสร็จ (ย้อนหลัง) ---------- */
 
@@ -957,6 +1165,64 @@ $('btnDir').addEventListener('click',async()=>{
     if(await h.queryPermission({mode:'readwrite'})==='granted')await useDir(h);
     else{pendingDir=h;$('btnDir').textContent=`เชื่อมโฟลเดอร์ "${h.name}" อีกครั้ง`;setStore(`เคยเชื่อมกับโฟลเดอร์ "${h.name}" กดปุ่มเพื่ออนุญาตอีกครั้ง`);}}catch(e){}
 })();
+
+
+/* ---------- ทีละขั้น: 1 เปิดไฟล์ 2 เลือกเดือน 3 ตรวจรายการ 4 ออกใบเสร็จ ---------- */
+function canStep(n){return !(n>=2&&!months.length)&&!(n>=3&&!(cur&&receipts.length))&&!(n>=4&&!receipts.some(r=>r.on));}
+function onIdx(){return receipts.map((r,i)=>r.on?i:-1).filter(i=>i>=0);}
+function renderChips(){
+  const years=[...new Set(months.map(m=>m.year))].sort((a,b)=>b-a), selI=+$('selMonth').value;
+  $('monthChips').innerHTML=years.map(Y=>`<div class="yr"><h3>ปี ${Y}</h3><div class="chips">`+months.map((m,i)=>({m,i})).filter(o=>o.m.year===Y).sort((a,b)=>a.m.mi-b.m.mi).map(({m,i})=>{
+    const done=register.filter(e=>e.bld===cb.id&&e.month===m.name).length, dr=drafts[cb.id+'|'+m.name];
+    return `<button type="button" class="chip" data-m="${i}" aria-pressed="${i===selI}"${m.rows.length?'':' disabled'}><b>${MONTHS[m.mi]}</b><span>${m.rows.length} ห้อง</span>${m.draft?`<span class="tg w">${m.sample?'ตัวอย่าง':'สมมติ'}</span>`:''}${dr?'<span class="tg w">งานค้าง</span>':''}${done?`<span class="tg o">ออกแล้ว ${done} ใบ</span>`:''}</button>`;}).join('')+'</div></div>').join('');
+}
+function updateWiz(){
+  let n=step; while(n>1&&!canStep(n))n--; step=n;
+  document.querySelectorAll('#wiz .pane').forEach(p=>p.hidden=+p.dataset.step!==step);
+  const on=receipts.filter(r=>r.on), tot=fmt(on.reduce((s,r)=>s+r.sum,0)), sum=receipts.reduce((s,r)=>s+r.sum,0), bad=receipts.filter(r=>!r.ok).length;
+  const nos=receipts.map(r=>r.no), dup=nos.length-new Set(nos).size, totBad=!!cur&&cur.sheetTotal!=null&&Math.abs(sum-cur.sheetTotal)>=0.51, real=months.length&&!months[0].sample;
+  $('wizNo').textContent=`ขั้นที่ ${step} จาก 4`; $('wizTitle').textContent=STEP_NAMES[step-1]; $('monthTitle').hidden=step<3||!cur;
+  const kind=cur&&cur.draft?(cur.sample?' เดือนนี้เป็นข้อมูลตัวอย่าง พิมพ์ดูได้ แต่จะไม่ถูกลงทะเบียน':' ชีตนี้ระบุว่าเป็นตัวเลขสมมติ ใบเสร็จจะติดป้ายแบบร่างและไม่ถูกลงทะเบียน'):'';
+  $('wizSay').textContent=
+    step===1?(real?'เปิดไฟล์บัญชีไว้ให้แล้ว กด "ถัดไป" เพื่อเลือกเดือนได้เลย ถ้าจะเปลี่ยนไฟล์ ลากไฟล์ใหม่มาวางได้'
+      :months.length?'วางไฟล์บัญชี Excel ตรงนี้ได้เลย เหมียวอ่านไฟล์ในเครื่องของคุณ ข้อมูลที่เก็บจะไปที่ Google Drive ของคุณเองเท่านั้น ถ้ายังไม่มีไฟล์ ลองดูด้วยข้อมูลตัวอย่างก่อนได้'
+      :`ยังไม่ได้เปิดไฟล์บัญชีของอาคาร ${cb.name} เลือกไฟล์หรือลากมาวางได้เลย`)
+    :step===2?'จะออกใบเสร็จของเดือนไหน แตะเลือกได้เลย เดือนที่ทำค้างไว้หรือออกใบเสร็จไปแล้วมีป้ายบอก'
+    :step===3?(bad?`มี ${bad} ห้องที่ยอดไม่ตรงกับไฟล์บัญชี (แถวตัวหนังสือสีแดง) ตรวจแถวนั้นก่อนออกใบเสร็จ`
+      :totBad||dup?'ยอดรายห้องตรงกับไฟล์บัญชี แต่ยังมีจุดที่ต้องดู อ่านป้ายสีแดงด้านล่างก่อนออกใบเสร็จ'
+      :`เหมียวตรวจยอดให้แล้ว ตรงกับไฟล์บัญชีครบทั้ง ${receipts.length} ห้อง ถ้าห้องไหนยังไม่ออกใบเสร็จ เอาเครื่องหมายถูกออกได้เลย`)+kind
+    :`พร้อมแล้ว ${on.length} ใบ รวม ${tot} บาท กดบันทึก PDF หรือพิมพ์ได้เลย ช่องสีเหลืองอ่อนบนใบเสร็จแก้ได้`+kind;
+  document.querySelectorAll('#wizTodo button').forEach(b=>{const k=+b.dataset.go; b.dataset.state=k<step?'done':k===step?'now':'todo'; b.disabled=!canStep(k);
+    b.parentElement.classList.toggle('now',k===step); if(k===step)b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');});
+  $('todoMonth').textContent=cur&&step>2?MABBR[cur.mi]+' '+String(cur.year).slice(-2):'';
+  $('btnBack').hidden=step===1; $('selInfo').hidden=step!==3;
+  $('btnNextT').textContent=step===4?'ออกเดือนอื่นต่อ':'ถัดไป: '+STEP_NAMES[step];
+  $('btnNext').classList.toggle('primary',step<4); $('btnNext').disabled=step<4&&!canStep(step+1);
+  $('fileInfo2').textContent=cb.info||'';
+  if(step===2)renderChips();
+  const r=receipts[selIdx], ns=receipts.slice().sort((a,b)=>a.n-b.n), ix=onIdx(), p=ix.indexOf(selIdx);
+  $('btnPeek').textContent=r?`ดูตัวอย่างใบเสร็จ ห้อง ${r.room}`:'ดูตัวอย่างใบเสร็จ'; $('btnPeek').disabled=!on.length;
+  $('noRange').textContent=ns.length?(ns.length>1?`${ns[0].no} ถึง ${ns[ns.length-1].no}`:ns[0].no):'';
+  $('outSum').textContent=`${on.length} ใบ · ${tot} บาท`;
+  $('pvPos').textContent=r?`ห้อง ${r.room}`+(p>=0?` · ใบที่ ${p+1} จาก ${ix.length}`:''):'';
+  $('btnPrevR').disabled=$('btnNextR').disabled=ix.length<2;
+}
+function goStep(n,user){
+  n=Math.max(1,Math.min(4,n)); while(n>1&&!canStep(n))n--; step=n;
+  if(n===4&&!(receipts[selIdx]&&receipts[selIdx].on))selIdx=Math.max(0,receipts.findIndex(r=>r.on));
+  document.querySelectorAll('#wiz .pane').forEach(p=>p.hidden=+p.dataset.step!==n);
+  render();
+  if(user){const el=$('wiz'); if(el.getBoundingClientRect().top<0)el.scrollIntoView({block:'start'});}
+}
+function stepReceipt(d){const ix=onIdx(); if(!ix.length)return; const p=Math.max(0,ix.indexOf(selIdx)); selIdx=ix[(p+d+ix.length)%ix.length]; render();}
+$('btnPick').addEventListener('click',()=>$('file').click());
+$('btnBack').addEventListener('click',()=>goStep(step-1,true));
+$('btnNext').addEventListener('click',()=>goStep(step===4?2:step+1,true));
+$('wizTodo').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b&&!b.disabled)goStep(+b.dataset.go,true);});
+$('monthChips').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled)return;
+  $('selMonth').value=b.dataset.m; selIdx=0;receipts=[];chooseMonth();goStep(3,true);});
+$('btnPeek').addEventListener('click',()=>goStep(4,true));
+$('btnPrevR').addEventListener('click',()=>stepReceipt(-1)); $('btnNextR').addEventListener('click',()=>stepReceipt(1));
 
 fillBld(); $('inPrefix').value=cb.prefix;
 setMonths(sampleMonths(),'กำลังแสดงข้อมูลตัวอย่าง (ชื่อและยอดสมมติ)');
