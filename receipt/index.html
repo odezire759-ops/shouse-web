@@ -416,7 +416,7 @@ dialog::backdrop{background:rgba(13,18,27,.5)}
         <div id="pvPos"></div>
         <button class="btn" id="btnNextR" type="button" aria-label="ใบถัดไป"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <div class="muted" style="margin:2px 0 8px">ช่องสีเหลืองอ่อนแก้ได้ เช่น ที่อยู่ เลขผู้เสียภาษีของผู้เช่า หรือใส่เลขมิเตอร์ต่อท้ายรายการ (สีเหลืองไม่ถูกพิมพ์)</div>
+      <div class="muted" style="margin:2px 0 8px">เอาเมาส์ชี้ (หรือแตะ) ที่ใบเสร็จจะเห็นช่องสีเหลืองอ่อนที่แก้ได้ เช่น ที่อยู่ เลขผู้เสียภาษีของผู้เช่า หรือใส่เลขมิเตอร์ต่อท้ายรายการ (สีเหลืองไม่ถูกพิมพ์)</div>
       <div class="pvwrap"><div id="preview"></div></div>
     </div>
     <aside class="side">
@@ -539,10 +539,11 @@ dialog::backdrop{background:rgba(13,18,27,.5)}
 .rc .in1{padding-left:9pt}
 .rc .bb{border-bottom:.75pt solid #000} .rc .bt{border-top:.75pt solid #000} .rc .bl{border-left:.75pt solid #000} .rc .br{border-right:.75pt solid #000}
 .rc .bbM{border-bottom:1.5pt solid #000} .rc .hair{border-bottom:.5pt solid #000}
-.rc .fill{background:#d9d9d9}
+.rc .fill{background:#d9d9d9} .rc .bbg{border-bottom:.75pt solid #f2f2f2}
 .rc .chk{border:.75pt solid #000;border-right-width:1.5pt;border-bottom-width:2.25pt}
 .rc .sq{border:.75pt solid #000;border-top:none}
-.rc [contenteditable]{outline:none;min-width:100%;display:inline-block;background:rgba(255,230,120,.25)}
+.rc [contenteditable]{outline:none;min-width:100%;display:inline-block;background:none}
+.rcwrap:hover .rc [contenteditable]{background:rgba(255,230,120,.3)}
 .rc [contenteditable]:focus{background:#fff2a8}
 .rcdraft{color:#c00000;font:700 11pt/16pt "Leelawadee","Leelawadee UI","Sarabun",sans-serif;text-align:center;height:18pt;background:#fff}
 .rcwrap{position:relative;background:#fff;width:max-content}
@@ -613,7 +614,7 @@ function parseTaxPrefill(wb){
 }
 function buildLines(x,M){
   const L=[];
-  if(x.rent)L.push({d:`ค่าเช่าห้อง ${x.room} เดือน ${MONTHS[M.mi]}  ${String(M.year).slice(-2)}`,u:1,a:x.rent});
+  L.push(x.rent?{d:`ค่าเช่าห้อง ${x.room} เดือน ${MONTHS[M.mi]}  ${String(M.year).slice(-2)}`,u:1,a:x.rent}:{d:`ค่าห้องพัก ${x.room} เดือน`,u:0,a:0});
   if(x.common)L.push({d:'ค่าส่วนกลาง',u:1,a:x.common});
   if(x.eA)L.push({d:'ค่าไฟ',u:x.eU,a:x.eA});
   if(x.wA)L.push({d:'ค่าน้ำ',u:x.wU,a:x.wA});
@@ -704,7 +705,7 @@ function regMap(){return new Map(register.map(e=>[rk(e),e]));}
 
 /* ---------- วาดใบเสร็จ ---------- */
 const COLS='BCDEFGHIJKLMNOPQRST',CW=[1.71,2.71,4.71,8.14,2.86,9.71,5.29,8.43,11.86,2.86,2.43,13.86,3.29,3.14,9.43,11.57,9.86,12.29,22.43];
-const GRIDCOLS=CW.map(w=>Math.round(w*7+5)*0.75+'pt').join(' ');
+const GRIDCOLS=CW.map(w=>Math.round(w*7)*0.75+'pt').join(' ');
 const TOP={r0:2,r1:37,h:{2:30,11:1.5,12:18,15:30.75,23:11.25,24:24.75,25:10.5,26:19.5,27:12,29:12,30:15,31:15,34:15.75},title:2,iss:3,cust:9,addr:10,addr2:12,tax:13,hdr:15,item:16,tot:23,pay:26,sign:[31,36],sep:37,name:'ใบเสร็จรับเงิน ( RECEIPT)'};
 const COPY={r0:38,r1:72,h:{38:21,39:30,48:16.5,51:36.75,59:11.25,60:26.25,61:10.5,62:19.5,63:12,65:26.25,66:15},title:39,iss:40,cust:46,addr:47,addr2:48,tax:49,hdr:51,item:52,tot:59,pay:62,sign:[66,71],sep:null,name:'สำเนา ใบเสร็จรับเงิน (  RECEIPT)'};
 const MFOLD=['มค','กพ','มีค','เมย','พค','มิย','กค','สค','กย','ตค','พย','ธค'];
@@ -720,7 +721,7 @@ function receiptHTML(r,copy,editable){
   c('B',T.iss+1,'T',T.iss+1,esc(I.nameEn),'b');
   c('B',T.iss+2,'T',T.iss+2,I.addrTh?'สำนักงานใหญ่ :  '+esc(I.addrTh):'');
   c('B',T.iss+3,'T',T.iss+3,I.addrEn?'Head Office  : '+esc(I.addrEn):'');
-  c('B',T.iss+4,'T',T.iss+4,I.tax?'เลขผู้เสียภาษี/ Tax ID : '+esc(I.tax):'');
+  c('B',T.iss+4,'T',T.iss+4,I.tax?'Tax ID : '+esc(I.tax):'');
   c('B',T.cust,'G',T.cust,'ชื่อผู้รับบริการ/Customer : ');
   c('H',T.cust,'O',T.cust,esc(r.name),'bb in1');
   c('B',T.addr,'E',T.addr,'ที่อยู่/Address :');
@@ -737,15 +738,15 @@ function receiptHTML(r,copy,editable){
   const H='s12 hc vc fill bt br bbM';
   c('B',T.hdr,'D',T.hdr,'ลำดับที่<br>Items',H+' bl'); c('E',T.hdr,'Q',T.hdr,'รายละเอียด<br>Description',H);
   c('R',T.hdr,'S',T.hdr,'จำนวน<br>Unit',H); c('T',T.hdr,'T',T.hdr,'จำนวนเงิน<br>Amount',H);
-  for(let i=0;i<7;i++){const l=r.lines[i],y=T.item+i;
-    c('B',y,'D',y,l?i+1:'','hc vc bl br bb');
-    c('E',y,'Q',y,l?(editable?`<span contenteditable="true" data-line="${i}" aria-label="รายละเอียดรายการ ${i+1}">${esc(l.d)}</span>`:esc(l.d)):'','vc br bb in1');
-    c('R',y,'S',y,l?fmt0(l.u):'','hc vc br bb'); c('T',y,'T',y,l?fmt(l.a)+'&nbsp;':'','hr vc br bb');}
+  for(let i=0;i<7;i++){const l=r.lines[i],y=T.item+i,bb=i<6?'bbg':'bb';
+    c('B',y,'D',y,l?i+1:'','hc vc bl br '+bb);
+    c('E',y,'Q',y,l?(editable?`<span contenteditable="true" data-line="${i}" aria-label="รายละเอียดรายการ ${i+1}">${esc(l.d)}</span>`:esc(l.d)):'','vc br in1 '+bb);
+    c('R',y,'S',y,l?(l.u?fmt0(l.u):'-'):'','hc vc br '+bb); c('T',y,'T',y,l?(l.a?fmt(l.a):'-')+'&nbsp;':'','hr vc br '+bb);}
   c('B',T.tot,'E',T.tot+1,'ตัวอักษร ','hc vc bl bb'); c('F',T.tot,'Q',T.tot+1,bahtText(r.sum),'i vc in1 br bb');
   c('R',T.tot,'S',T.tot+1,'จำนวนเงินรวมทั้งสิ้น<br>Grand Total','vc br bb'); c('T',T.tot,'T',T.tot+1,fmt(r.sum)+'&nbsp;','hr vc br bb');
-  c('C',T.pay,'C',T.pay,'','chk'); c('D',T.pay,'E',T.pay,'เงินสด','vc'); c('F',T.pay,'G',T.pay,'จำนวนเงิน');
+  c('C',T.pay,'C',T.pay,'','chk'); c('D',T.pay,'E',T.pay,'เงินสด','vc in1'); c('F',T.pay,'G',T.pay,'จำนวนเงิน');
   c('H',T.pay,'I',T.pay,'','bb'); c('J',T.pay,'J',T.pay,'บาท');
-  c('K',T.pay,'K',T.pay,'','chk'); c('L',T.pay,'N',T.pay,'เงินโอน วันที่','vc'); c('O',T.pay,'P',T.pay,'','bb');
+  c('K',T.pay,'K',T.pay,'','chk'); c('L',T.pay,'N',T.pay,'เงินโอน วันที่','vc in1'); c('O',T.pay,'P',T.pay,'','bb');
   c('Q',T.pay,'Q',T.pay,'จำนวนเงิน'); c('R',T.pay,'R',T.pay,'','bb'); c('S',T.pay,'S',T.pay,'บาท');
   c('Q',T.sign[0],'T',T.sign[1],'_____________________________<br>ผู้รับเงิน','hc');
   if(T.sep)c('B',T.sep,'T',T.sep,'','hair');
@@ -764,6 +765,7 @@ function render(){
     if(dup)pills.push(`<span class="pill bad">เลขที่ใบเสร็จซ้ำ ${dup} ใบ</span>`);
     if(cur.draft)pills.push(`<span class="pill warn">${cur.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'} ใบเสร็จจะติดป้าย${cur.sample?'ตัวอย่าง':'แบบร่าง'}</span>`);
     if(!issuer.nameTh)pills.push(`<span class="pill warn">ยังไม่ได้ตั้งค่าผู้ออกใบเสร็จ</span>`);
+    else if(!(issuer.tax||'').trim())pills.push(`<span class="pill warn">ยังไม่ได้ใส่เลขผู้เสียภาษีผู้ออก (กดตั้งค่า) ใบเสร็จจึงไม่มีบรรทัด Tax ID</span>`);
     else if(!issuer.tax)pills.push(`<span class="pill warn">ยังไม่ได้ใส่เลขผู้เสียภาษีของผู้ออกใบเสร็จ (กดตั้งค่าอาคาร)</span>`);
     const RM=regMap(), done=receipts.filter(r=>RM.has(rk(r))).length, diff=receipts.filter(r=>{const o=RM.get(rk(r));return o&&Math.abs(o.sum-r.sum)>0.005;}).length;
     if(done)pills.push(`<span class="pill">เคยบันทึกในทะเบียนแล้ว ${done} ใบ</span>`);
@@ -1299,7 +1301,7 @@ function updateWiz(){
     :step===3?(bad?`มี ${bad} ห้องที่ยอดไม่ตรงกับไฟล์บัญชี (แถวตัวหนังสือสีแดง) ตรวจแถวนั้นก่อนออกใบเสร็จ`
       :totBad||dup?'ยอดรายห้องตรงกับไฟล์บัญชี แต่ยังมีจุดที่ต้องดู อ่านป้ายสีแดงด้านล่างก่อนออกใบเสร็จ'
       :`เหมียวตรวจยอดให้แล้ว ตรงกับไฟล์บัญชีครบทั้ง ${receipts.length} ห้อง ถ้าห้องไหนยังไม่ออกใบเสร็จ เอาเครื่องหมายถูกออกได้เลย`)+kind
-    :`พร้อมแล้ว ${on.length} ใบ รวม ${tot} บาท กดบันทึก PDF หรือพิมพ์ได้เลย ช่องสีเหลืองอ่อนบนใบเสร็จแก้ได้`+kind;
+    :`พร้อมแล้ว ${on.length} ใบ รวม ${tot} บาท กดบันทึก PDF หรือพิมพ์ได้เลย เอาเมาส์ชี้ที่ใบเสร็จเพื่อดูช่องที่แก้ได้`+kind;
   document.querySelectorAll('#wizTodo button').forEach(b=>{const k=+b.dataset.go; b.dataset.state=k<step?'done':k===step?'now':'todo'; b.disabled=!canStep(k);
     b.parentElement.classList.toggle('now',k===step); if(k===step)b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');});
   $('todoMonth').textContent=cur&&step>2?MABBR[cur.mi]+' '+String(cur.year).slice(-2):'';
