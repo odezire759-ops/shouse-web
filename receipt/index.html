@@ -192,6 +192,31 @@ dialog{border:2.5px solid var(--accent);border-radius:22px;background:var(--pane
 dialog::backdrop{background:rgba(13,18,27,.5)}
 .form{display:grid;gap:10px;margin:12px 0}
 
+/* signed-in Google account + Drive file viewer */
+.acct{display:flex;align-items:center;gap:10px;min-width:0}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:18px}
+.acct .who{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.acct .who b{overflow-wrap:anywhere;font-size:16.5px}
+.acct .who small{font-size:14px}
+#acctChip{gap:8px;padding:4px 14px 4px 6px;max-width:260px}
+#acctChip .av{width:30px;height:30px;font-size:15px}
+#acctChip .at{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#dlgDrive{width:min(780px,calc(100% - 32px))}
+.dvbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-top:8px}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-family:var(--display);font-weight:600;min-width:0}
+.crumb button{border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;min-height:44px;padding:0 6px;overflow-wrap:anywhere;text-align:left}
+.crumb .here{padding:0 6px;overflow-wrap:anywhere} .crumb .sep{color:var(--muted)}
+.dvlist{display:block;border:2px solid var(--line);border-radius:14px;max-height:50vh;max-height:50dvh;overflow:auto;margin:10px 0;background:var(--panel)}
+.dvlist>.muted{padding:14px}
+.dvrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 12px;border-bottom:1.5px dashed var(--line);min-height:52px}
+.dvrow:last-child{border-bottom:0}
+.dvrow .nm{overflow-wrap:anywhere;font-weight:700} .dvrow .sub{grid-column:2;color:var(--muted);font-size:14px}
+.dvrow .go{grid-row:1/3;grid-column:3;font-size:15px;padding:4px 14px}
+.dvrow button.nm{border:0;background:none;color:var(--ink);cursor:pointer;font:inherit;font-weight:700;text-align:left;padding:8px 0;min-height:44px;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:4px}
+.ftag{display:inline-block;min-width:64px;text-align:center;font-family:var(--display);font-weight:700;font-size:13.5px;padding:2px 8px;border-radius:10px;border:2px solid var(--line);background:var(--tint);color:var(--ink)}
+.ftag.dir{border-color:var(--accent);color:var(--accent)}
+@media (max-width:700px){.dvrow{grid-template-columns:auto minmax(0,1fr)} .dvrow .go{grid-row:auto;grid-column:1/3;width:100%} #acctChip{max-width:none;flex:1 1 100%} }
+
 /* narrow screens: one column; phone: the sheet fills the screen, steps shrink to a strip, the action bar stays at the bottom */
 .page>*,.wiz>*,.v-tax>*,.work>*,.taxgrid>*,.cols>*,.cols3>*,.cols4>*{min-width:0}
 @media (max-width:1000px){.work,.taxgrid{grid-template-columns:minmax(0,1fr)} .pv{position:static}}
@@ -288,6 +313,7 @@ dialog::backdrop{background:rgba(13,18,27,.5)}
     <label class="bld" for="selBld"><span>อาคาร</span><select id="selBld" aria-label="อาคาร"></select></label>
   </div>
   <span class="tools">
+    <button class="btn" id="acctChip" type="button" hidden><span class="av" id="acctAv" aria-hidden="true"></span><span class="at" id="acctTxt"></span></button>
     <button class="btn" id="btnIssuer" type="button">ตั้งค่า<span class="wide">อาคาร / ผู้ออกใบเสร็จ</span></button>
     <button class="btn" id="btnAddBld" type="button">เพิ่มอาคาร</button>
     <button class="btn" id="btnExport" type="button">ส่งออก Excel</button>
@@ -339,10 +365,13 @@ dialog::backdrop{background:rgba(13,18,27,.5)}
       <div class="postit">
         <span class="tape" aria-hidden="true"></span>
         <h3>ที่เก็บข้อมูล</h3>
+        <div id="gAcct" class="acct" hidden aria-live="polite"></div>
         <div id="gInfo" class="muted">Google Drive: ยังไม่ได้เข้าสู่ระบบ ทะเบียนใบเสร็จเก็บในเบราว์เซอร์เครื่องนี้ไปก่อน</div>
         <div id="storeInfo" class="muted">โฟลเดอร์ในเครื่อง: ยังไม่ได้เชื่อม (ไม่จำเป็นถ้าใช้ Google Drive)</div>
         <select id="selDriveFile" hidden aria-label="ไฟล์บัญชีในโฟลเดอร์" style="border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:12px;padding:7px 12px;min-height:44px;max-width:100%"></select>
         <button class="btn primary" id="btnG" type="button">เข้าสู่ระบบ Google Drive</button>
+        <button class="btn" id="btnDriveView" type="button" hidden>ดูไฟล์ใน Google Drive</button>
+        <button class="btn" id="btnGout" type="button" hidden>ออกจากระบบ Google</button>
         <button class="btn" id="btnDir" type="button">เชื่อมโฟลเดอร์ในเครื่อง</button>
       </div>
     </aside>
@@ -469,6 +498,15 @@ dialog::backdrop{background:rgba(13,18,27,.5)}
 
 </div>
 </div>
+
+<dialog id="dlgDrive" aria-labelledby="dvTitle">
+  <h2 id="dvTitle" style="font-size:20px">ไฟล์ใน Google Drive</h2>
+  <div id="dvAcct" class="muted"></div>
+  <div class="dvbar"><nav id="dvCrumb" class="crumb" aria-label="ตำแหน่งโฟลเดอร์"></nav><span class="row" style="gap:8px"><a class="btn" id="dvOpen" href="#" target="_blank" rel="noopener">เปิดโฟลเดอร์นี้ใน Drive</a><button class="btn" id="dvRefresh" type="button">รีเฟรช</button></span></div>
+  <div id="dvList" class="dvlist" aria-live="polite"></div>
+  <div class="muted">หน้าเว็บนี้เห็นเฉพาะโฟลเดอร์และไฟล์ที่หน้าเว็บสร้างเอง (สิทธิ์ drive.file) ไฟล์อื่นใน Drive ของคุณจะไม่แสดงที่นี่ และหน้าเว็บอ่านไม่ได้</div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" id="dvClose" type="button">ปิด</button></div>
+</dialog>
 
 <dialog id="dlg">
   <h2 style="font-size:20px">ตั้งค่าอาคารและผู้ออกใบเสร็จ</h2>
@@ -1095,14 +1133,18 @@ $('btnExport').addEventListener('click',async()=>{
 });
 
 /* ---------- Google Drive โดยตรง (ล็อกอิน Google, สิทธิ์ drive.file = เห็นเฉพาะไฟล์ที่หน้าเว็บนี้สร้าง) ---------- */
-const DEFAULT_GCID='630394753063-57c2i9cjlps2qfft50dbc6dghc4ia01q.apps.googleusercontent.com', G_ROOT='ใบเสร็จรายเดือน (เว็บ)', G={token:null,exp:0,root:null,folders:{}};
+const DEFAULT_GCID='630394753063-57c2i9cjlps2qfft50dbc6dghc4ia01q.apps.googleusercontent.com', G_ROOT='ใบเสร็จรายเดือน (เว็บ)', G={token:null,exp:0,root:null,folders:{},user:null};
 function gcid(){let v='';try{v=localStorage.getItem('rc-gcid')||'';}catch(e){} return v||DEFAULT_GCID;}
 function gReady(){return !!G.token&&Date.now()<G.exp;}
-function gLogin(){return new Promise(async(res,rej)=>{
+function gLastAcct(){try{return localStorage.getItem('rc-gacct')||'';}catch(e){return '';}}
+function gLogin(opt={}){return new Promise(async(res,rej)=>{
   try{await loadScript('https://accounts.google.com/gsi/client');
-    google.accounts.oauth2.initTokenClient({client_id:gcid(),scope:'https://www.googleapis.com/auth/drive.file',
-      callback:r=>{if(r.error)return rej(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+((+r.expires_in||3600)-60)*1000;res();},
-      error_callback:e=>rej(new Error(e&&e.type||'login'))}).requestAccessToken();}catch(e){rej(e);}});}
+    const cfg={client_id:gcid(),scope:'https://www.googleapis.com/auth/drive.file',
+      callback:async r=>{if(r.error)return rej(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+((+r.expires_in||3600)-60)*1000;
+        G.root=null;G.folders={};await gFetchUser();renderAcct();res();},
+      error_callback:e=>rej(new Error(e&&e.type||'login'))};
+    const h=gLastAcct(); if(h&&!opt.pick)cfg.hint=h;
+    google.accounts.oauth2.initTokenClient(cfg).requestAccessToken(opt.pick?{prompt:'select_account'}:{});}catch(e){rej(e);}});}
 async function gApi(path,opt={}){if(!gReady())throw new Error('หมดเวลาเข้าสู่ระบบ Google กดเข้าสู่ระบบอีกครั้ง');
   const r=await fetch('https://www.googleapis.com/'+path,{...opt,headers:{Authorization:'Bearer '+G.token,...(opt.headers||{})}});
   if(!r.ok)throw new Error('Google Drive ตอบกลับ '+r.status); return r;}
@@ -1120,11 +1162,77 @@ async function gPut(name,parent,blob,mime){const id=await gFind(name,parent,fals
   const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name,parents:[parent]})],{type:'application/json'}));fd.append('file',new Blob([blob],{type:mime}));
   return (await (await gApi('upload/drive/v3/files?uploadType=multipart',{method:'POST',body:fd})).json()).id;}
 async function gGetText(name,parent){const id=await gFind(name,parent,false);return id?await (await gApi(`drive/v3/files/${id}?alt=media`)).text():null;}
+/* ---------- บัญชี Google ที่ล็อกอิน + ดูไฟล์ใน Drive ---------- */
+async function gFetchUser(){
+  try{const j=await (await gApi('drive/v3/about?fields=user(displayName,emailAddress)')).json(); G.user=j.user||null;
+    if(G.user&&G.user.emailAddress){try{localStorage.setItem('rc-gacct',G.user.emailAddress);}catch(e){}}}
+  catch(e){G.user=null;}}
+let acctTimer=0;
+function renderAcct(){
+  const on=gReady(), u=G.user||null, em=(u&&u.emailAddress)||'', nm=(u&&u.displayName)||'', last=gLastAcct(), who=em||last;
+  const av=(who||'G').charAt(0).toUpperCase(), box=$('gAcct');
+  box.hidden=!(on||who||G.token);
+  let html='';
+  if(on&&em)html=`<span class="av" aria-hidden="true">${esc(av)}</span><span class="who"><small>เข้าสู่ระบบ Google ด้วยบัญชี</small><b>${esc(em)}</b>${nm&&nm!==em?`<small>${esc(nm)}</small>`:''}</span>`;
+  else if(on)html=`<span class="who"><small>เข้าสู่ระบบ Google แล้ว (อ่านชื่อบัญชีไม่ได้)</small></span>`;
+  else if(G.token)html=`<span class="av" aria-hidden="true">${esc(av)}</span><span class="who"><small>หมดเวลาเข้าสู่ระบบแล้ว (อยู่ได้ราว 1 ชั่วโมง)</small>${who?`<b>${esc(who)}</b>`:''}<small>กดเข้าสู่ระบบอีกครั้งเพื่อบันทึกต่อ</small></span>`;
+  else if(who)html=`<span class="av" aria-hidden="true">${esc(av)}</span><span class="who"><small>ยังไม่ได้เข้าสู่ระบบ · ครั้งล่าสุดใช้บัญชี</small><b>${esc(who)}</b></span>`;
+  box.innerHTML=html;
+  $('btnG').textContent=on?'สลับบัญชี Google':'เข้าสู่ระบบ Google Drive';
+  $('btnDriveView').hidden=!on; $('btnGout').hidden=!on;
+  const chip=$('acctChip'); chip.hidden=!(on&&em);
+  if(on&&em){$('acctAv').textContent=av; $('acctTxt').textContent=em; chip.title='เข้าสู่ระบบ Google ด้วย '+em+' · กดเพื่อดูไฟล์ใน Drive';}
+  clearTimeout(acctTimer); if(G.token&&G.exp>Date.now())acctTimer=setTimeout(renderAcct,G.exp-Date.now()+800);
+}
+function gLogout(){
+  G.token=null;G.exp=0;G.user=null;G.root=null;G.folders={};
+  try{localStorage.removeItem('rc-gacct');}catch(e){}
+  $('gInfo').textContent='Google Drive: ออกจากระบบแล้ว (ออกจากหน้านี้เท่านั้น) ทะเบียนใบเสร็จเก็บในเบราว์เซอร์เครื่องนี้ไปก่อน';
+  renderAcct();
+}
+const dv={stack:[],files:[]};
+const kbSize=n=>{n=+n;return !n&&n!==0?'':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' B';};
+function dvType(f){if(f.mimeType==='application/vnd.google-apps.folder')return['โฟลเดอร์','dir'];
+  if(/pdf/i.test(f.mimeType)||/\.pdf$/i.test(f.name))return['PDF',''];
+  if(/sheet|excel/i.test(f.mimeType)||/\.xlsx?$/i.test(f.name))return['Excel',''];
+  if(/json/i.test(f.mimeType)||/\.json$/i.test(f.name))return['ข้อมูล',''];return['ไฟล์',''];}
+function dvCrumb(){const c=$('dvCrumb'); c.innerHTML=dv.stack.map((s,i)=>i===dv.stack.length-1?`<span class="here">${esc(s.name)}</span>`:`<button type="button" data-lv="${i}">${esc(s.name)}</button><span class="sep" aria-hidden="true">›</span>`).join('');
+  const cur=dv.stack[dv.stack.length-1]; $('dvOpen').href='https://drive.google.com/drive/folders/'+encodeURIComponent(cur.id);}
+function dvRender(){
+  const L=$('dvList');
+  if(!dv.files.length){L.innerHTML='<div class="muted">ยังไม่มีไฟล์ในโฟลเดอร์นี้</div>';return;}
+  L.innerHTML=dv.files.map((f,i)=>{const [t,k]=dvType(f), isDir=k==='dir';
+    const when=f.modifiedTime?new Date(f.modifiedTime).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+    const sub=[isDir?'':kbSize(f.size),when?'แก้ไขล่าสุด '+when:''].filter(Boolean).join(' · ');
+    const link=/^https:\/\/(drive|docs)\.google\.com\//.test(f.webViewLink||'')?`<a class="btn go" href="${esc(f.webViewLink)}" target="_blank" rel="noopener">เปิดใน Drive</a>`:'';
+    return `<div class="dvrow"><span class="ftag ${k}">${t}</span>${isDir?`<button type="button" class="nm" data-open="${i}">${esc(f.name)}</button>`:`<span class="nm">${esc(f.name)}</span>`}<span class="sub">${esc(sub)}</span>${isDir?`<button type="button" class="btn go" data-open="${i}">เปิดโฟลเดอร์</button>`:link}</div>`;}).join('');
+}
+async function dvLoad(){
+  const cur=dv.stack[dv.stack.length-1]; dvCrumb(); $('dvList').innerHTML='<div class="muted">กำลังโหลดรายการ…</div>';
+  try{let files=[],tok='';
+    do{const q=encodeURIComponent(`'${cur.id}' in parents and trashed=false`);
+      const j=await (await gApi(`drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink)&orderBy=folder,name_natural&pageSize=200`+(tok?'&pageToken='+encodeURIComponent(tok):''))).json();
+      files=files.concat(j.files||[]); tok=j.nextPageToken||'';}while(tok&&files.length<1000);
+    dv.files=files; dvRender();}
+  catch(e){$('dvList').innerHTML=`<div class="muted">โหลดรายการไม่สำเร็จ (${esc(e.message||e)}) ลองกดรีเฟรช หรือเข้าสู่ระบบ Google อีกครั้ง</div>`;}
+}
+async function openDriveView(){
+  if(!gReady()){try{await gLogin();}catch(e){$('gInfo').textContent='Google Drive: เข้าสู่ระบบไม่สำเร็จ ('+(e&&e.message||e)+')';return;}}
+  try{const root=await gRoot(); dv.stack=[{id:root,name:G_ROOT}];}catch(e){$('gInfo').textContent='Google Drive: เปิดโฟลเดอร์ไม่สำเร็จ ('+(e&&e.message||e)+')';return;}
+  const u=G.user; $('dvAcct').textContent=u&&u.emailAddress?'บัญชี Google: '+u.emailAddress:'';
+  if(!$('dlgDrive').open)$('dlgDrive').showModal(); await dvLoad();
+}
+$('btnDriveView').addEventListener('click',openDriveView); $('acctChip').addEventListener('click',openDriveView);
+$('btnGout').addEventListener('click',gLogout); $('dvClose').addEventListener('click',()=>$('dlgDrive').close()); $('dvRefresh').addEventListener('click',dvLoad);
+$('dvCrumb').addEventListener('click',e=>{const b=e.target.closest('button[data-lv]'); if(!b)return; dv.stack=dv.stack.slice(0,+b.dataset.lv+1); dvLoad();});
+$('dvList').addEventListener('click',e=>{const b=e.target.closest('[data-open]'); if(!b)return; const f=dv.files[+b.dataset.open]; if(f){dv.stack.push({id:f.id,name:f.name}); dvLoad();}});
+renderAcct();
+
 function mergeRegister(saved){if(!Array.isArray(saved))return;saved.forEach(e=>{if(!e.bld)e.bld=buildings[0].id;});const m=new Map(saved.map(e=>[rk(e),e]));register.forEach(e=>{const o=m.get(rk(e));if(!o||o.savedAt<e.savedAt)m.set(rk(e),e);});register=[...m.values()];}
 $('btnG').addEventListener('click',async()=>{
   if(!gcid()){$('gInfo').textContent='Google Drive: ยังไม่ได้ใส่ Google Client ID กด "ตั้งค่าผู้ออกใบเสร็จ" แล้วใส่ในช่องล่างสุด';$('btnIssuer').click();return;}
-  try{await gLogin(); const root=await gRoot(); try{mergeRegister(JSON.parse(await gGetText(REG_FILE,root)||'[]'));}catch(e){}
-    await saveRegister(); await syncDrive(); $('btnG').textContent='เข้าสู่ระบบแล้ว'; render(); renderHist();}
+  try{await gLogin({pick:gReady()}); const root=await gRoot(); try{mergeRegister(JSON.parse(await gGetText(REG_FILE,root)||'[]'));}catch(e){}
+    await saveRegister(); await syncDrive(); renderAcct(); render(); renderHist();}
   catch(e){$('gInfo').textContent='Google Drive: เข้าสู่ระบบไม่สำเร็จ ('+(e&&e.message||e)+') ตรวจ Client ID และที่อยู่เว็บที่อนุญาตใน Google Cloud';}
 });
 
