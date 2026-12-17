@@ -190,6 +190,8 @@ table.cmp td.best{box-shadow:inset 0 -3px 0 var(--ok)}
 .note{border:2px dashed var(--warn);background:var(--panel);padding:8px 14px;border-radius:14px;font-size:15.5px}
 dialog{border:2.5px solid var(--accent);border-radius:22px;background:var(--panel);color:var(--ink);padding:20px;width:min(580px,calc(100% - 32px))}
 dialog::backdrop{background:rgba(13,18,27,.5)}
+dialog.ms{width:min(1260px,calc(100% - 24px));max-height:94vh;max-height:94dvh;overflow:auto} .msbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between}
+.msw{max-height:52vh;max-height:52dvh;overflow:auto} table.list.ms th,table.list.ms td{padding:7px 7px} table.list.ms tbody tr{cursor:default} table.list.ms td:first-child,table.list.ms th:first-child{position:sticky;left:0;background:var(--panel);z-index:1} table.list.ms th:first-child{background:var(--tint);z-index:2}
 .form{display:grid;gap:10px;margin:12px 0}
 
 
@@ -243,11 +245,11 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
 .dvrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 12px;border-bottom:1.5px dashed var(--line);min-height:52px}
 .dvrow:last-child{border-bottom:0}
 .dvrow .nm{overflow-wrap:anywhere;font-weight:700} .dvrow .sub{grid-column:2;color:var(--muted);font-size:14px}
-.dvrow .go{grid-row:1/3;grid-column:3;font-size:15px;padding:4px 14px}
+.dvrow .go{grid-row:1/3;grid-column:3;font-size:15px;padding:4px 14px} .dvrow .acts{grid-row:1/3;grid-column:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end} .dvrow .acts .go{grid-row:auto;grid-column:auto;min-height:40px;display:inline-flex;align-items:center}
 .dvrow button.nm{border:0;background:none;color:var(--ink);cursor:pointer;font:inherit;font-weight:700;text-align:left;padding:8px 0;min-height:44px;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:4px}
 .ftag{display:inline-block;min-width:64px;text-align:center;font-family:var(--display);font-weight:700;font-size:13.5px;padding:2px 8px;border-radius:10px;border:2px solid var(--line);background:var(--tint);color:var(--ink)}
 .ftag.dir{border-color:var(--accent);color:var(--accent)}
-@media (max-width:700px){.dvrow{grid-template-columns:auto minmax(0,1fr)} .dvrow .go{grid-row:auto;grid-column:1/3;width:100%} #acctChip{max-width:none;flex:1 1 100%} }
+@media (max-width:700px){.dvrow{grid-template-columns:auto minmax(0,1fr)} .dvrow .go{grid-row:auto;grid-column:1/3;width:100%} .dvrow .acts{grid-row:auto;grid-column:1/3;justify-content:stretch} .dvrow .acts .go{flex:1 1 140px;justify-content:center;min-height:44px} #acctChip{max-width:none;flex:1 1 100%} }
 
 /* narrow screens: one column; phone: the sheet fills the screen, steps shrink to a strip, the action bar stays at the bottom */
 .page>*,.wiz>*,.v-tax>*,.work>*,.taxgrid>*,.cols>*,.cols3>*,.cols4>*{min-width:0}
@@ -359,6 +361,8 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
   <button type="button" role="tab" data-tab="tax" aria-selected="false">ภาษี ภ.ง.ด.94 / 90</button>
 </nav>
 <div class="muted" id="expInfo" aria-live="polite" hidden></div>
+<div class="note" id="syncNote" role="status" aria-live="polite" hidden><span id="syncTxt"></span>
+  <span class="row" style="gap:8px;margin-top:6px"><button class="btn primary" id="btnNotePick" type="button" hidden>เลือกไฟล์บัญชีจาก Google Drive</button><button class="btn" id="btnNoteX" type="button">ปิดข้อความนี้</button></span></div>
 
 <section class="wiz v-issue" id="wiz">
   <div class="hero">
@@ -402,6 +406,7 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
         <div id="storeInfo" class="muted">โฟลเดอร์ในเครื่อง: ยังไม่ได้เชื่อม (ไม่จำเป็นถ้าใช้ Google Drive)</div>
         <select id="selDriveFile" hidden aria-label="ไฟล์บัญชีในโฟลเดอร์" style="border:2px solid var(--accent);background:var(--panel);color:var(--ink);border-radius:12px;padding:7px 12px;min-height:44px;max-width:100%"></select>
         <button class="btn primary" id="btnG" type="button">เข้าสู่ระบบ Google Drive</button>
+        <button class="btn" id="btnPickDrive" type="button">เลือกไฟล์บัญชีจาก Google Drive</button>
         <button class="btn" id="btnDriveView" type="button" hidden>ดูไฟล์ใน Google Drive</button>
         <button class="btn" id="btnGout" type="button" hidden>ออกจากระบบ Google</button>
         <button class="btn" id="btnDir" type="button">เชื่อมโฟลเดอร์ในเครื่อง</button>
@@ -413,6 +418,7 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
     <div id="monthChips"></div>
     <div class="row" style="margin-top:16px;justify-content:space-between;align-items:flex-end">
       <label class="field" for="selMonth" style="flex:0 1 320px">หรือเลือกจากรายการ<select id="selMonth"></select></label>
+      <button class="btn" id="btnMs2" type="button">ดูสรุปเดือนที่เลือก</button>
       <div class="muted" id="fileInfo2" style="flex:1 1 280px;text-align:right"></div>
     </div>
   </div>
@@ -476,7 +482,8 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
   <div class="bar" style="margin-top:0">
     <div><div class="step">ภาพรวมทั้งปี · ยอดเก็บรายห้อง 12 เดือน</div><h2 id="yearTitle" style="font-size:20px"></h2></div>
     <span class="row" style="margin:0"><label class="field" for="yrScope">แสดง<select id="yrScope"><option value="one">อาคารนี้ รายห้อง</option><option value="all">รวมทุกอาคาร</option></select></label>
-    <label class="field" for="selYear">ปี<select id="selYear"></select></label></span>
+    <label class="field" for="selYear">ปี<select id="selYear"></select></label>
+    <button class="btn" id="btnMsYear" type="button">ดูสรุปรายเดือน (ส่งออก Excel / PDF)</button></span>
   </div>
   <div class="muted" style="margin:6px 0 10px">คลิกตัวเลขในช่องเพื่อเปิดใบเสร็จของห้องและเดือนนั้น หัวคอลัมน์สีส้มคือชีตที่ระบุว่าเป็นตัวเลขสมมติ</div>
   <div class="tw"><table class="list yr" id="yearTable"></table></div>
@@ -557,11 +564,26 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
 </div>
 </div>
 
+<dialog id="dlgMs" class="ms" aria-labelledby="msTitle">
+  <div class="msbar"><h2 id="msTitle" style="font-size:20px"></h2>
+    <span class="row" style="margin:0;align-items:flex-end"><label class="field" for="msBld">อาคาร<select id="msBld"></select></label>
+    <label class="field" for="msMon">เดือน<select id="msMon"></select></label>
+    <button class="btn" id="msPrev" type="button" aria-label="เดือนก่อนหน้า">‹ ก่อนหน้า</button><button class="btn" id="msNext" type="button" aria-label="เดือนถัดไป">ถัดไป ›</button></span></div>
+  <div class="checks" id="msChips" style="margin:10px 0"></div>
+  <div class="tw msw"><table class="list ms" id="msTable"></table></div>
+  <div class="muted" style="margin:8px 0">ตัวเลขตามไฟล์บัญชีที่เปิดอยู่ ใช้ดูภาพรวมก่อนออกใบเสร็จ ไฟล์ที่ส่งออกดาวน์โหลดลงเครื่องเสมอ และบันทึกลง Google Drive หรือโฟลเดอร์ในเครื่องด้วยถ้าเชื่อมไว้</div>
+  <div class="row" style="justify-content:space-between;margin-top:6px"><span class="row" style="margin:0"><button class="btn primary" id="msXlsx" type="button">ส่งออก Excel เดือนนี้</button><button class="btn primary" id="msPdf" type="button">ส่งออก PDF เดือนนี้</button>
+    <button class="btn" id="msXlsxAll" type="button">Excel ทั้งปี</button><button class="btn" id="msPdfAll" type="button">PDF ทั้งปี</button></span><button class="btn" id="msClose" type="button">ปิด</button></div>
+  <div class="muted" id="msInfo" role="status" aria-live="polite" hidden style="margin-top:8px"></div>
+</dialog>
+
 <dialog id="dlgDrive" aria-labelledby="dvTitle">
   <h2 id="dvTitle" style="font-size:20px">ไฟล์ใน Google Drive</h2>
   <div id="dvAcct" class="muted"></div>
   <div class="dvbar"><nav id="dvCrumb" class="crumb" aria-label="ตำแหน่งโฟลเดอร์"></nav><span class="row" style="gap:8px"><a class="btn" id="dvOpen" href="#" target="_blank" rel="noopener">เปิดโฟลเดอร์นี้ใน Drive</a><button class="btn" id="dvRefresh" type="button">รีเฟรช</button></span></div>
   <div id="dvList" class="dvlist" aria-live="polite"></div>
+  <div class="muted" id="dvHint" style="margin-top:8px"></div>
+  <div class="note" id="dvMsg" role="status" aria-live="polite" hidden style="margin-top:8px"></div>
   <div class="muted">หน้าเว็บนี้เห็นเฉพาะโฟลเดอร์และไฟล์ที่หน้าเว็บสร้างเอง (สิทธิ์ drive.file) ไฟล์อื่นใน Drive ของคุณจะไม่แสดงที่นี่ และหน้าเว็บอ่านไม่ได้</div>
   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" id="dvClose" type="button">ปิด</button></div>
 </dialog>
@@ -838,6 +860,7 @@ function render(){
     else if(!issuer.tax)pills.push(`<span class="pill warn">ยังไม่ได้ใส่เลขผู้เสียภาษีของผู้ออกใบเสร็จ (กดตั้งค่าอาคาร)</span>`);
     const RM=regMap(), done=receipts.filter(r=>RM.has(rk(r))).length, diff=receipts.filter(r=>{const o=RM.get(rk(r));return o&&Math.abs(o.sum-r.sum)>0.005;}).length;
     if(done)pills.push(`<span class="pill">เคยบันทึกในทะเบียนแล้ว ${done} ใบ</span>`);
+    pills.push(`<button type="button" class="btn" data-ms="1">ดูสรุปเดือนนี้ (ส่งออก Excel / PDF)</button>`);
     if(diff)pills.push(`<span class="pill bad">เลขที่ซ้ำกับทะเบียนแต่ยอดต่างกัน ${diff} ใบ</span>`);
   }
   $('checks').innerHTML=pills.join('');
@@ -905,14 +928,14 @@ async function syncDrive(){
       if(!lb)buildings.push({...rb,issuer:{...DEFAULT_ISSUER,...rb.issuer},prefix:rb.prefix||'RM',months:[],taxPrefill:null,info:''});
       else if(!lb.issuer.nameTh&&rb.issuer&&rb.issuer.nameTh){lb.issuer=Object.assign(lb.issuer,rb.issuer);lb.name=rb.name||lb.name;lb.prefix=rb.prefix||lb.prefix;}}}catch(e){}
   saveBuildings();
-  for(const b of buildings){try{const fid=await gFolder(safeName(b.name),root); let local=null; try{local=await idb('readonly',st=>st.get('file:'+b.id));}catch(e){}
-      if(local){await gPut(BOOK_FILE,fid,new Blob([local.buf]),XLSX_MIME);}
-      else{const id=await gFind(BOOK_FILE,fid,false); if(id){const buf=await (await gApi(`drive/v3/files/${id}?alt=media`)).arrayBuffer();
-          if(parseInto(b,buf,BOOK_FILE+' (จาก Google Drive)')){b.info+=' · ดึงจาก Google Drive';try{await idb('readwrite',st=>st.put({buf,name:BOOK_FILE,at:Date.now()},'file:'+b.id));}catch(e){}}}}}catch(e){}}
+  const wasSample=!cb.months.length||!!cb.months[0].sample;
+  const syncNotes=await syncBooks(root);
   try{const t=await gGetText(DRAFT_FILE,root); if(t){const rd=JSON.parse(t); for(const k in rd){if(!drafts[k]||(rd[k].at||0)>(drafts[k].at||0))drafts[k]=rd[k];}}}catch(e){}
   persistDrafts();
   try{await syncFilings();}catch(e){}
   fillBld(); selectBuilding(cb.id);
+  if(wasSample&&step===1&&cb.months.length&&!cb.months[0].sample)goStep(2);
+  showSyncNotes(syncNotes);
 }
 $('file').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';});
 const drop=$('drop');
@@ -1674,6 +1697,223 @@ function xtExportRows(){const out=[]; for(const f of ['94','90']){const e=taxEx(
   if(L.length){out.push([],['กรอกเพิ่มตามแบบ ภ.ง.ด.'+f+(f==='94'?' (ม.ค.–มิ.ย.)':' (ทั้งปี)')],...L);}}
   return out;}
 
+/* ---------- สรุปรายเดือน: ดูตัวอย่างบนจอ + ส่งออก Excel / PDF (เดือนเดียวหรือทั้งปี) ---------- */
+const MS={b:null,i:-1,busy:false};
+const msBld=()=>buildings.find(b=>b.id===MS.b)||cb;
+const msList=b=>b.months.map((m,i)=>({m,i})).sort((a,c)=>a.m.year-c.m.year||a.m.mi-c.m.mi);
+const msTitle=(b,M)=>`${b.name} · ${M.name}`;
+/* รวมตัวเลขของเดือนหนึ่ง: แถวรายห้อง + ยอดรวมแต่ละคอลัมน์ + เทียบยอดรวมของชีต + จำนวนใบที่ออกแล้ว */
+function msCalc(b,M){
+  const reg=new Map(register.filter(e=>e.month===M.name&&e.bld===b.id).map(e=>[String(e.room),e.no]));
+  const rows=M.rows.map(x=>{const oA=(x.sA||0)+(x.pA||0), parts=(x.rent||0)+(x.common||0)+(x.eA||0)+(x.wA||0)+oA;
+    return {room:x.room,name:x.name,rent:x.rent||0,common:x.common||0,eU:x.eU||0,eA:x.eA||0,wU:x.wU||0,wA:x.wA||0,oA,total:x.total||0,status:x.status||'',no:reg.get(String(x.room))||'',diff:Math.round(((x.total||0)-parts)*100)/100};});
+  const T={rent:0,common:0,eU:0,eA:0,wU:0,wA:0,oA:0,total:0};
+  rows.forEach(r=>{for(const k in T)T[k]+=r[k];}); for(const k in T)T[k]=Math.round(T[k]*100)/100;
+  return {rows,T,n:rows.length,issued:rows.filter(r=>r.no).length,sheet:M.sheetTotal,sheetDiff:M.sheetTotal==null?null:Math.round((T.total-M.sheetTotal)*100)/100,badRows:rows.filter(r=>Math.abs(r.diff)>0.5).length,draft:!!M.draft,sample:!!M.sample};
+}
+const MS_COLS=[['ห้อง','room'],['ผู้เช่า','name'],['ค่าเช่า','rent',1],['ส่วนกลาง','common',1],['ไฟ (หน่วย)','eU',2],['ไฟ (บาท)','eA',1],['น้ำ (หน่วย)','wU',2],['น้ำ (บาท)','wA',1],['อื่น ๆ','oA',1],['รวม (บาท)','total',1]];
+function msTable(C){
+  const head='<thead><tr>'+MS_COLS.map(([t,k,n])=>`<th${n?' class="n"':''}>${t}</th>`).join('')+'<th>หมายเหตุ</th><th>เลขที่ใบเสร็จ</th></tr></thead>';
+  const body='<tbody>'+(C.rows.length?C.rows.map(r=>`<tr${Math.abs(r.diff)>0.5?' class="err"':''}>`+MS_COLS.map(([t,k,n])=>n?`<td class="n">${fmt0(r[k])}</td>`:`<td>${esc(r[k])}</td>`).join('')
+    +`<td>${r.status?`<span class="tag${/เข้า|ใหม่/.test(r.status)?' in':''}">${esc(r.status)}</span>`:''}${Math.abs(r.diff)>0.5?` <span class="tag">ชีตต่างจากรายการ ${fmt(r.diff)}</span>`:''}</td><td>${esc(r.no)}</td></tr>`).join(''):'<tr><td colspan="12" class="muted">เดือนนี้ไม่มีรายการ</td></tr>')+'</tbody>';
+  const foot=`<tfoot><tr><td></td><td>รวม ${C.n} ห้อง</td>`+MS_COLS.slice(2).map(([t,k,n])=>`<td class="n">${n===2?fmt0(C.T[k]):fmt(C.T[k])}</td>`).join('')+'<td></td><td>'+(C.issued?`ออกแล้ว ${C.issued}`:'')+'</td></tr></tfoot>';
+  return `<caption class="sr">สรุปรายห้อง</caption>`+head+body+foot;
+}
+function msChips(b,M,C){
+  const p=[]; p.push(`<span class="pill">${C.n} ห้อง · รวม ${fmt(C.T.total)} บาท</span>`);
+  p.push(`<span class="pill">ค่าเช่า+ส่วนกลาง ${fmt(C.T.rent+C.T.common)}</span><span class="pill">ไฟ ${fmt(C.T.eA)}</span><span class="pill">น้ำ ${fmt(C.T.wA)}</span>`+(C.T.oA?`<span class="pill">อื่น ๆ ${fmt(C.T.oA)}</span>`:''));
+  if(C.sheetDiff!=null)p.push(Math.abs(C.sheetDiff)<0.51?`<span class="pill ok">รวมรายห้องตรงกับยอดรวมของชีต</span>`:`<span class="pill bad">รวมรายห้อง ${fmt(C.T.total)} ไม่ตรงกับยอดรวมของชีต ${fmt(C.sheet)} (ต่าง ${fmt(C.sheetDiff)})</span>`);
+  if(C.badRows)p.push(`<span class="pill bad">ยอดรวมของชีตต่างจากรายการ ${C.badRows} ห้อง</span>`);
+  p.push(C.issued?`<span class="pill${C.issued===C.n?' ok':''}">ออกใบเสร็จแล้ว ${C.issued}/${C.n} ห้อง</span>`:`<span class="pill">ยังไม่ได้ออกใบเสร็จ</span>`);
+  if(C.draft)p.push(`<span class="pill warn">${C.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'}</span>`);
+  return p.join('');
+}
+function msFill(){
+  const b=msBld(), L=msList(b), cur_=b.months[MS.i]; if(!cur_){$('msTable').innerHTML=''; $('msChips').innerHTML=''; $('msTitle').textContent='ยังไม่มีเดือนให้ดู'; return;}
+  const C=msCalc(b,cur_), pos=L.findIndex(x=>x.i===MS.i);
+  $('msBld').innerHTML=buildings.filter(x=>x.months.length).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('msBld').value=b.id;
+  $('msMon').innerHTML=L.map(x=>`<option value="${x.i}">${esc(x.m.name)}${x.m.draft&&!x.m.sample?' (สมมติ)':''}</option>`).join(''); $('msMon').value=String(MS.i);
+  $('msPrev').disabled=pos<=0; $('msNext').disabled=pos>=L.length-1;
+  $('msTitle').textContent=`สรุป ${msTitle(b,cur_)}`; $('msChips').innerHTML=msChips(b,cur_,C); $('msTable').innerHTML=msTable(C);
+  const yr=cur_.year; $('msXlsxAll').textContent=`Excel ทั้งปี ${yr}`; $('msPdfAll').textContent=`PDF ทั้งปี ${yr}`;
+}
+function openMs(bid,M){
+  const b=buildings.find(x=>x.id===bid&&x.months.length)||buildings.find(x=>x.months.length); if(!b)return;
+  MS.b=b.id; const i=M?b.months.indexOf(M):-1; MS.i=i>=0?i:msList(b).slice(-1)[0].i;
+  $('msInfo').hidden=true; msFill(); if(!$('dlgMs').open)$('dlgMs').showModal();
+}
+$('msBld').addEventListener('change',()=>{const prev=msBld().months[MS.i]; MS.b=$('msBld').value; const l=msList(msBld()), same=prev&&l.find(x=>x.m.year===prev.year&&x.m.mi===prev.mi); MS.i=(same||l[l.length-1]).i; msFill();});
+$('msMon').addEventListener('change',()=>{MS.i=+$('msMon').value; msFill();});
+const msStep=d=>{const L=msList(msBld()), p=L.findIndex(x=>x.i===MS.i)+d; if(p>=0&&p<L.length){MS.i=L[p].i; msFill(); if(d<0&&$('msPrev').disabled)$('msNext').focus(); if(d>0&&$('msNext').disabled)$('msPrev').focus();}};
+$('msPrev').addEventListener('click',()=>msStep(-1)); $('msNext').addEventListener('click',()=>msStep(1)); $('msClose').addEventListener('click',()=>$('dlgMs').close());
+$('checks').addEventListener('click',e=>{if(e.target.closest('[data-ms]'))openMs(cb.id,cur);});
+$('btnMs2').addEventListener('click',()=>openMs(cb.id,cur)); $('btnMsYear').addEventListener('click',()=>{const Y=+$('selYear').value, ms=cb.months.filter(m=>m.year===Y); openMs(cb.id,ms.length?ms[ms.length-1]:cur);});
+/* ---------- ส่งออก ---------- */
+const msMoney='#,##0.00', msInt='#,##0';
+function msSheetMonth(b,M){
+  const C=msCalc(b,M), aoa=[[`สรุปรายเดือน ${msTitle(b,M)}`],[`${C.n} ห้อง · รวม ${C.T.total} บาท`+(b.issuer&&b.issuer.nameTh?` · ผู้ออก ${b.issuer.nameTh}`:'')],[C.draft?(C.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'):''],[],
+    [...MS_COLS.map(c=>c[0]),'หมายเหตุ','เลขที่ใบเสร็จ']];
+  C.rows.forEach(r=>aoa.push([r.room,r.name,...MS_COLS.slice(2).map(c=>r[c[1]]||0),r.status+(Math.abs(r.diff)>0.5?` (ชีตต่างจากรายการ ${r.diff})`:''),r.no]));
+  const ws=XLSX.utils.aoa_to_sheet(aoa), r0=5, r1=r0+C.rows.length, tr=r1+1;
+  XLSX.utils.sheet_add_aoa(ws,[['', 'รวม '+C.n+' ห้อง']],{origin:{r:tr-1,c:0}});
+  MS_COLS.slice(2).forEach((c,j)=>{const col=XLSX.utils.encode_col(2+j); ws[XLSX.utils.encode_cell({r:tr-1,c:2+j})]={t:'n',v:C.T[c[1]],f:C.rows.length?`SUM(${col}${r0+1}:${col}${r1})`:undefined,z:c[2]===2?msInt:msMoney};});
+  if(C.sheet!=null){XLSX.utils.sheet_add_aoa(ws,[['','ยอดรวมของชีตบัญชี'],['','ผลต่าง (รวมรายห้อง − ยอดชีต)']],{origin:{r:tr,c:0}});
+    ws[XLSX.utils.encode_cell({r:tr,c:9})]={t:'n',v:C.sheet,z:msMoney}; ws[XLSX.utils.encode_cell({r:tr+1,c:9})]={t:'n',v:C.sheetDiff,f:`J${tr}-J${tr+1}`,z:msMoney};}
+  for(let r=r0;r<r1;r++)MS_COLS.slice(2).forEach((c,j)=>{const a=XLSX.utils.encode_cell({r,c:2+j}); if(ws[a]){ws[a].z=c[2]===2?msInt:msMoney;}});
+  ws['!cols']=[8,30,12,11,11,12,11,12,11,13,22,16].map(w=>({wch:w})); ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:tr+(C.sheet!=null?1:0),c:11}});
+  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:9}}];
+  return {ws,C};
+}
+function msSheetYear(b,Y){
+  const ms=msList(b).filter(x=>x.m.year===Y), head=['เดือน','จำนวนห้อง','ค่าเช่า','ส่วนกลาง','ค่าไฟ','ค่าน้ำ','อื่น ๆ','รวม','ยอดรวมของชีต','ออกใบเสร็จแล้ว (ห้อง)'];
+  const aoa=[[`สรุปรายเดือน ${b.name} · ปี ${Y}`],[],head]; const Cs=ms.map(x=>({x,C:msCalc(b,x.m)}));
+  Cs.forEach(({x,C})=>aoa.push([x.m.name+(x.m.draft?' (สมมติ)':''),C.n,C.T.rent,C.T.common,C.T.eA,C.T.wA,C.T.oA,C.T.total,C.sheet==null?'':C.sheet,C.issued]));
+  const ws=XLSX.utils.aoa_to_sheet(aoa), n=Cs.length, tr=3+n;
+  XLSX.utils.sheet_add_aoa(ws,[['รวมทั้งปี']],{origin:{r:tr,c:0}});
+  for(let c=1;c<10;c++){const col=XLSX.utils.encode_col(c), v=Cs.reduce((s,{C})=>s+(c===1?C.n:c===2?C.T.rent:c===3?C.T.common:c===4?C.T.eA:c===5?C.T.wA:c===6?C.T.oA:c===7?C.T.total:c===8?(C.sheet||0):C.issued),0);
+    ws[XLSX.utils.encode_cell({r:tr,c})]={t:'n',v:Math.round(v*100)/100,f:n?`SUM(${col}4:${col}${3+n})`:undefined,z:c===1||c===9?msInt:msMoney};}
+  for(let r=3;r<3+n;r++)for(let c=1;c<10;c++){const a=XLSX.utils.encode_cell({r,c}); if(ws[a]&&typeof ws[a].v==='number')ws[a].z=c===1||c===9?msInt:msMoney;}
+  ws['!cols']=[20,11,13,12,13,13,11,14,15,19].map(w=>({wch:w})); ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:7}}];
+  return ws;
+}
+const msSheetName=(M,used)=>{let n=M.name.replace(/[\\/?*\[\]:]/g,'-').slice(0,31),k=2; while(used.has(n))n=n.slice(0,28)+' '+k++; used.add(n); return n;};
+function msBuildXlsx(b,M,all){
+  const wb=XLSX.utils.book_new(), used=new Set();
+  if(all){const Y=M.year; XLSX.utils.book_append_sheet(wb,msSheetYear(b,Y),msSheetName({name:`สรุปปี ${Y}`},used));
+    msList(b).filter(x=>x.m.year===Y).forEach(x=>XLSX.utils.book_append_sheet(wb,msSheetMonth(b,x.m).ws,msSheetName(x.m,used)));}
+  else XLSX.utils.book_append_sheet(wb,msSheetMonth(b,M).ws,msSheetName(M,used));
+  return new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+/* ---------- PDF: วาดหน้า A4 แนวนอนเป็นภาพ แล้วใส่ลง jsPDF (ใช้ฟอนต์ไทยของหน้าเว็บ เหมือนใบเสร็จ) ---------- */
+const MS_W=1123, MS_H=794;
+const msTd=(v,n,x)=>`<td style="padding:0 6px;height:26px;border-bottom:1px solid #c9ced6;${n?'text-align:right;':''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${x||''}">${v}</td>`;
+function msPages(b,M,C){
+  const rows=C.rows, pages=[]; let i=0,first=true;
+  for(;;){const cap=first?21:24, rem=rows.length-i; if(rem<=cap-2){pages.push(rows.slice(i));break;} pages.push(rows.slice(i,i+cap)); i+=cap; first=false;}
+  const W=[56,230,82,72,62,82,62,78,70,92,165], colg='<colgroup>'+W.map(w=>`<col style="width:${w}px">`).join('')+'</colgroup>';
+  const th=(t,r)=>`<th style="padding:0 6px;height:32px;background:#e8edf5;border-bottom:2px solid #1f3a8a;font-weight:700;text-align:${r?'right':'left'};white-space:nowrap">${t}</th>`;
+  const head='<tr>'+MS_COLS.map((c,j)=>th(c[0],j>=2)).join('')+th('หมายเหตุ / เลขที่ใบเสร็จ',0)+'</tr>';
+  const when=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+  return pages.map((pr,pi)=>{const last=pi===pages.length-1;
+    const top=pi===0?`<div style="font-size:26px;font-weight:700;color:#1f3a8a;line-height:1.25">สรุปรายเดือน ${esc(msTitle(b,M))}</div><div style="font-size:15px;color:#333;margin:2px 0 4px">${b.issuer&&b.issuer.nameTh?esc(b.issuer.nameTh)+' · ':''}${C.n} ห้อง · รวม ${fmt(C.T.total)} บาท · ค่าเช่า+ส่วนกลาง ${fmt(C.T.rent+C.T.common)} · ไฟ ${fmt(C.T.eA)} · น้ำ ${fmt(C.T.wA)}${C.T.oA?' · อื่น ๆ '+fmt(C.T.oA):''}</div>`
+      :`<div style="font-size:18px;font-weight:700;color:#1f3a8a;margin-bottom:6px">สรุปรายเดือน ${esc(msTitle(b,M))} (ต่อ)</div>`;
+    const warn=pi===0&&C.draft?`<div style="display:inline-block;border:1.5px solid #b45309;color:#b45309;padding:0 10px;border-radius:8px;font-size:14px;margin-bottom:4px">${C.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'}</div>`:'';
+    const body=pr.map(r=>'<tr>'+msTd(esc(r.room),0)+msTd(esc(r.name),0)+MS_COLS.slice(2).map(c=>msTd(fmt0(r[c[1]]),1)).join('')
+      +msTd(`${r.status?esc(r.status):''}${r.status&&r.no?' · ':''}${esc(r.no)}`,0)+'</tr>').join('');
+    const foot=last?'<tr style="font-weight:700;background:#eef2f8"><td style="padding:0 6px;height:30px;border-top:2px solid #1f3a8a"></td><td style="padding:0 6px;border-top:2px solid #1f3a8a">รวม '+C.n+' ห้อง</td>'+MS_COLS.slice(2).map(c=>`<td style="padding:0 6px;border-top:2px solid #1f3a8a;text-align:right">${c[2]===2?fmt0(C.T[c[1]]):fmt(C.T[c[1]])}</td>`).join('')+`<td style="padding:0 6px;border-top:2px solid #1f3a8a">${C.issued?'ออกใบเสร็จแล้ว '+C.issued+' ห้อง':''}</td></tr>`
+      +(C.sheet!=null?`<tr><td colspan="11" style="padding:4px 6px;font-size:13px;color:${Math.abs(C.sheetDiff)<0.51?'#166534':'#b91c1c'}">${Math.abs(C.sheetDiff)<0.51?'รวมรายห้องตรงกับยอดรวมของชีตบัญชี '+fmt(C.sheet):'รวมรายห้องไม่ตรงกับยอดรวมของชีตบัญชี '+fmt(C.sheet)+' (ต่าง '+fmt(C.sheetDiff)+')'}</td></tr>`:''):'';
+    return `<div style="width:${MS_W}px;height:${MS_H}px;box-sizing:border-box;padding:34px 36px 30px;background:#fff;color:#111;font-family:var(--body),'Noto Sans Thai',sans-serif;font-size:14px;position:relative;overflow:hidden">${top}${warn}
+      <table style="width:${W.reduce((a,b)=>a+b)}px;border-collapse:collapse;table-layout:fixed;margin-top:6px">${colg}<thead>${head}</thead><tbody>${body}${foot}</tbody></table>
+      <div style="position:absolute;left:36px;right:36px;bottom:16px;display:flex;justify-content:space-between;font-size:12px;color:#555"><span>สร้างจากหน้าเว็บออกใบเสร็จค่าเช่า · ${when} · ตัวเลขตามไฟล์บัญชี</span><span>หน้า ${pi+1}/${pages.length}</span></div></div>`;});
+}
+function msYearPage(b,Y,Cs){
+  const T={n:0,rent:0,common:0,eA:0,wA:0,oA:0,total:0,sheet:0,issued:0}; Cs.forEach(({C})=>{T.n+=C.n;T.rent+=C.T.rent;T.common+=C.T.common;T.eA+=C.T.eA;T.wA+=C.T.wA;T.oA+=C.T.oA;T.total+=C.T.total;T.sheet+=C.sheet||0;T.issued+=C.issued;});
+  const th=(t,l)=>`<th style="padding:0 8px;height:34px;background:#e8edf5;border-bottom:2px solid #1f3a8a;text-align:${l?'left':'right'}">${t}</th>`;
+  const rows=Cs.map(({x,C})=>`<tr>${msTd(esc(x.m.name)+(x.m.draft?' (สมมติ)':''),0)}${msTd(C.n,1)}${[C.T.rent,C.T.common,C.T.eA,C.T.wA,C.T.oA,C.T.total].map(v=>msTd(fmt0(v),1)).join('')}${msTd(C.sheet==null?'':fmt0(C.sheet),1)}${msTd(C.issued||'',1)}</tr>`).join('');
+  return `<div style="width:${MS_W}px;height:${MS_H}px;box-sizing:border-box;padding:34px 36px 30px;background:#fff;color:#111;font-family:var(--body),'Noto Sans Thai',sans-serif;font-size:15px;position:relative;overflow:hidden">
+    <div style="font-size:26px;font-weight:700;color:#1f3a8a">สรุปรายเดือน ${esc(b.name)} · ปี ${Y}</div><div style="font-size:15px;color:#333;margin:2px 0 10px">${Cs.length} เดือน · รวมทั้งปี ${fmt(T.total)} บาท</div>
+    <table style="width:1051px;border-collapse:collapse;table-layout:fixed"><thead><tr>${th('เดือน',1)}${th('จำนวนห้อง')}${th('ค่าเช่า')}${th('ส่วนกลาง')}${th('ค่าไฟ')}${th('ค่าน้ำ')}${th('อื่น ๆ')}${th('รวม (บาท)')}${th('ยอดรวมของชีต')}${th('ออกใบเสร็จแล้ว (ห้อง)')}</tr></thead>
+    <tbody>${rows}<tr style="font-weight:700;background:#eef2f8"><td style="padding:0 8px;height:32px;border-top:2px solid #1f3a8a">รวมทั้งปี</td>${[T.n,T.rent,T.common,T.eA,T.wA,T.oA,T.total,T.sheet,T.issued].map(v=>`<td style="padding:0 8px;border-top:2px solid #1f3a8a;text-align:right">${fmt0(v)}</td>`).join('')}</tr></tbody></table></div>`;
+}
+async function msBuildPdf(b,M,all,prog){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'); await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const {jsPDF}=window.jspdf, host=document.createElement('div'); host.style.cssText='position:fixed;left:-20000px;top:0;background:#fff'; document.body.appendChild(host);
+  const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true}); let pageNo=0;
+  try{
+    const jobs=[]; if(all){const Y=M.year, L=msList(b).filter(x=>x.m.year===Y), Cs=L.map(x=>({x,C:msCalc(b,x.m)})); jobs.push(msYearPage(b,Y,Cs)); Cs.forEach(({x,C})=>jobs.push(...msPages(b,x.m,C)));}
+    else jobs.push(...msPages(b,M,msCalc(b,M)));
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    for(let i=0;i<jobs.length;i++){prog(`กำลังสร้าง PDF หน้า ${i+1}/${jobs.length}`); host.innerHTML=jobs[i];
+      const cv=await html2canvas(host.firstChild,{scale:2,backgroundColor:'#ffffff',logging:false,width:MS_W,height:MS_H}); if(pageNo++)pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,297,210);}
+  }finally{host.remove();}
+  return {blob:pdf.output('blob'),pages:pageNo};
+}
+/* ---------- เก็บไฟล์: ดาวน์โหลดเสมอ + Google Drive / โฟลเดอร์ในเครื่องถ้าเชื่อมไว้ ---------- */
+async function msSave(name,blob,b){
+  const done=[], fail=[], bn=safeName(b.name), SUB='สรุปรายเดือน';
+  if(gReady()){try{const fid=await gFolder(SUB,await gFolder(bn,await gRoot())); await gPut(name,fid,blob,blob.type); done.push(`Google Drive "${G_ROOT}/${bn}/${SUB}"`);}catch(e){fail.push('Google Drive: '+(e&&e.message||e));}}
+  if(dirHandle){try{const sub=await (await dirHandle.getDirectoryHandle(bn,{create:true})).getDirectoryHandle(SUB,{create:true}); const w=await (await sub.getFileHandle(name,{create:true})).createWritable(); await w.write(blob); await w.close(); done.push(`โฟลเดอร์ในเครื่อง "${dirHandle.name}/${bn}/${SUB}"`);}catch(e){fail.push('โฟลเดอร์ในเครื่อง: '+(e&&e.message||e));}}
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); done.push('ไฟล์ดาวน์โหลดของเครื่องนี้');
+  return {done,fail};
+}
+async function msRun(kind,all){
+  if(MS.busy)return; const b=msBld(), M=b.months[MS.i]; if(!M)return; const info=t=>{$('msInfo').hidden=false;$('msInfo').textContent=t;};
+  const btns=['msXlsx','msPdf','msXlsxAll','msPdfAll'].map($); MS.busy=true; btns.forEach(x=>x.disabled=true);
+  try{
+    const base=`${safeName(b.name)} ${all?'ทั้งปี '+M.year:M.name}`.replace(/\s+/g,' ');
+    let blob,name,extra='';
+    if(kind==='xlsx'){blob=msBuildXlsx(b,M,all); name=`สรุปรายเดือน ${base}.xlsx`;}
+    else{const r=await msBuildPdf(b,M,all,info); blob=r.blob; name=`สรุปรายเดือน ${base}.pdf`; extra=` · ${r.pages} หน้า`;}
+    window.__lastMs={name,blob}; const r=await msSave(name,blob,b);
+    info(`ส่งออก "${name}"${extra} ไปที่ ${r.done.join(' และ ')} แล้ว`+(r.fail.length?` · ไม่สำเร็จ: ${r.fail.join('; ')}`:''));
+  }catch(e){info('ส่งออกไม่สำเร็จ: '+(e&&e.message||e));}
+  finally{MS.busy=false; btns.forEach(x=>x.disabled=false);}
+}
+$('msXlsx').addEventListener('click',()=>msRun('xlsx',false)); $('msPdf').addEventListener('click',()=>msRun('pdf',false));
+$('msXlsxAll').addEventListener('click',()=>msRun('xlsx',true)); $('msPdfAll').addEventListener('click',()=>msRun('pdf',true));
+
+/* ---------- ดึงไฟล์บัญชีจาก Google Drive: เลือกไฟล์เองได้ · ไม่เขียนทับไฟล์ที่ใหม่กว่า · บอกสาเหตุเมื่อดึงไม่ได้ ---------- */
+const XLSX_GS='application/vnd.google-apps.spreadsheet';
+async function gFindMeta(name,parent){
+  const q=`name='${gq(name)}' and trashed=false and '${parent}' in parents and mimeType!='application/vnd.google-apps.folder'`;
+  const j=await (await gApi('drive/v3/files?fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime%20desc&q='+encodeURIComponent(q))).json();
+  return (j.files&&j.files[0])||null;
+}
+/* ดาวน์โหลดไฟล์จาก Drive แล้วอ่านเป็นไฟล์บัญชีของอาคาร b · linked=true เมื่อผู้ใช้เลือกไฟล์นี้เอง (จะไม่ถูกอัปโหลดทับไฟล์หลักบน Drive) */
+async function bookFromDrive(b,id,name,mime,linked){
+  const url=mime===XLSX_GS?`drive/v3/files/${id}/export?mimeType=${encodeURIComponent(XLSX_MIME)}`:`drive/v3/files/${id}?alt=media`;
+  const buf=await (await gApi(url)).arrayBuffer(); let ok=false;
+  try{ok=parseInto(b,buf,name+' (จาก Google Drive)');}catch(e){throw new Error('อ่านไฟล์ไม่ได้ ไฟล์ต้องเป็น Excel (.xlsx)');}
+  if(!ok){let names=[]; try{names=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames;}catch(e){}
+    throw new Error('ไม่พบชีตรายเดือนในไฟล์ ชื่อชีตต้องเป็นรูปแบบ "กรกฎาคม 2569" และมีหัวตาราง "ห้อง"'+(names.length?' · ชีตที่พบ: '+names.slice(0,6).join(', ')+(names.length>6?' …':''):''));}
+  b.info+=' · ดึงจาก Google Drive';
+  try{await idb('readwrite',st=>st.put({buf,name,at:Date.now(),...(linked?{srcId:id}:{})},'file:'+b.id));}catch(e){}
+  return b.months.length;
+}
+/* ซิงก์ไฟล์บัญชีของทุกอาคาร: ไม่มีในเครื่อง -> ดึงจาก Drive · มีในเครื่อง -> อัปโหลดเมื่อไฟล์ในเครื่องใหม่กว่าหรือบน Drive ยังไม่มี · ถ้า Drive ใหม่กว่าไม่เขียนทับ */
+async function syncBooks(root){
+  const notes=[];
+  for(const b of buildings){
+    try{
+      const fid=await gFolder(safeName(b.name),root); let local=null; try{local=await idb('readonly',st=>st.get('file:'+b.id));}catch(e){}
+      const meta=await gFindMeta(BOOK_FILE,fid);
+      if(local&&local.srcId){notes.push(`${b.name}: ใช้ไฟล์ "${local.name}" ที่เลือกจาก Drive (ไม่เขียนทับไฟล์บน Drive)`); continue;}
+      if(local){
+        const dm=meta?Date.parse(meta.modifiedTime):NaN, same=meta&&+meta.size===local.buf.byteLength;
+        if(same)continue;
+        if(meta&&dm>(local.at||0)+60000){notes.push(`${b.name}: ไฟล์ "${BOOK_FILE}" บน Drive ใหม่กว่าไฟล์ในเครื่องนี้ จึงไม่ได้เขียนทับ กด "เลือกไฟล์บัญชีจาก Google Drive" เพื่อใช้ไฟล์บน Drive`); continue;}
+        await gPut(BOOK_FILE,fid,new Blob([local.buf]),XLSX_MIME); continue;}
+      if(!meta){notes.push(`${b.name}: ยังไม่มีไฟล์บัญชีบน Drive (โฟลเดอร์ "${G_ROOT}/${safeName(b.name)}")`); continue;}
+      const n=await bookFromDrive(b,meta.id,BOOK_FILE,'',false); notes.push(`${b.name}: ดึง "${BOOK_FILE}" จาก Google Drive แล้ว พบ ${n} เดือน`);
+    }catch(e){notes.push(`${b.name}: ดึงไฟล์บัญชีจาก Drive ไม่สำเร็จ (${e&&e.message||e})`);}
+  }
+  return notes;
+}
+function showSyncNotes(notes){const el=$('syncNote'); el.hidden=!notes.length; $('syncTxt').textContent=notes.join(' · ');
+  $('btnNotePick').hidden=!notes.some(t=>/ใหม่กว่า/.test(t));}
+$('btnNoteX').addEventListener('click',()=>showSyncNotes([]));
+$('btnNotePick').addEventListener('click',()=>openDriveView({pick:true}));
+/* หลังเข้าสู่ระบบทางไหนก็ตาม: รวมทะเบียน + ซิงก์ไฟล์ (ครั้งเดียวต่อการเข้าสู่ระบบ) */
+async function driveSyncOnce(){
+  if(G.synced)return; G.synced=true;
+  try{const root=await gRoot(); try{mergeRegister(JSON.parse(await gGetText(REG_FILE,root)||'[]'));}catch(e){}
+    await saveRegister(); await syncDrive(); renderAcct(); render(); renderHist();}
+  catch(e){G.synced=false; showSyncNotes(['ซิงก์กับ Google Drive ไม่สำเร็จ ('+(e&&e.message||e)+')']);}
+}
+/* ---------- เลือกไฟล์ .xlsx ในหน้าดูไฟล์ Drive แล้วใช้เป็นไฟล์บัญชีของอาคารที่เปิดอยู่ ---------- */
+async function useDriveFile(f){
+  const msg=t=>{$('dvMsg').hidden=false;$('dvMsg').textContent=t;};
+  document.querySelectorAll('#dvList [data-use]').forEach(x=>x.disabled=true); msg(`กำลังดึง "${f.name}" ...`);
+  try{const n=await bookFromDrive(cb,f.id,f.name,f.mimeType,true);
+    taxFrom=''; selectBuilding(cb.id); goStep(2,true);
+    showSyncNotes([`${cb.name}: ใช้ไฟล์ "${f.name}" จาก Google Drive แล้ว พบ ${n} เดือน`]); $('dlgDrive').close();}
+  catch(e){msg('ดึงไฟล์ไม่สำเร็จ: '+(e&&e.message||e));}
+  finally{document.querySelectorAll('#dvList [data-use]').forEach(x=>x.disabled=false);}
+}
+$('dvList').addEventListener('click',e=>{const b=e.target.closest('[data-use]'); if(!b)return; const f=dv.files[+b.dataset.use]; if(f)useDriveFile(f);});
+$('btnPickDrive').addEventListener('click',()=>openDriveView({pick:true}));
+
 /* ---------- ส่งออก Excel ---------- */
 $('btnExport').addEventListener('click',async()=>{
   const info=t=>{$('expInfo').hidden=false;$('expInfo').textContent=t;};
@@ -1721,7 +1961,7 @@ function gLogin(opt={}){return new Promise(async(res,rej)=>{
   try{await loadScript('https://accounts.google.com/gsi/client');
     const cfg={client_id:gcid(),scope:'https://www.googleapis.com/auth/drive.file',
       callback:async r=>{if(r.error)return rej(new Error(r.error));G.token=r.access_token;G.exp=Date.now()+((+r.expires_in||3600)-60)*1000;
-        G.root=null;G.folders={};await gFetchUser();renderAcct();res();},
+        G.root=null;G.folders={};G.synced=false;await gFetchUser();renderAcct();res();},
       error_callback:e=>rej(new Error(e&&e.type||'login'))};
     const h=gLastAcct(); if(h&&!opt.pick)cfg.hint=h;
     google.accounts.oauth2.initTokenClient(cfg).requestAccessToken(opt.pick?{prompt:'select_account'}:{});}catch(e){rej(e);}});}
@@ -1785,7 +2025,7 @@ function dvRender(){
     const when=f.modifiedTime?new Date(f.modifiedTime).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
     const sub=[isDir?'':kbSize(f.size),when?'แก้ไขล่าสุด '+when:''].filter(Boolean).join(' · ');
     const link=/^https:\/\/(drive|docs)\.google\.com\//.test(f.webViewLink||'')?`<a class="btn go" href="${esc(f.webViewLink)}" target="_blank" rel="noopener">เปิดใน Drive</a>`:'';
-    return `<div class="dvrow"><span class="ftag ${k}">${t}</span>${isDir?`<button type="button" class="nm" data-open="${i}">${esc(f.name)}</button>`:`<span class="nm">${esc(f.name)}</span>`}<span class="sub">${esc(sub)}</span>${isDir?`<button type="button" class="btn go" data-open="${i}">เปิดโฟลเดอร์</button>`:link}</div>`;}).join('');
+    return `<div class="dvrow"><span class="ftag ${k}">${t}</span>${isDir?`<button type="button" class="nm" data-open="${i}">${esc(f.name)}</button>`:`<span class="nm">${esc(f.name)}</span>`}<span class="sub">${esc(sub)}</span>${isDir?`<button type="button" class="btn go" data-open="${i}">เปิดโฟลเดอร์</button>`:`<span class="acts">${t==='Excel'?`<button type="button" class="btn primary go" data-use="${i}" aria-label="ใช้ไฟล์ ${esc(f.name)} เป็นไฟล์บัญชี">ใช้ไฟล์นี้</button>`:''}${link}</span>`}</div>`;}).join('');
 }
 async function dvLoad(){
   const cur=dv.stack[dv.stack.length-1]; dvCrumb(); $('dvList').innerHTML='<div class="muted">กำลังโหลดรายการ…</div>';
@@ -1796,9 +2036,12 @@ async function dvLoad(){
     dv.files=files; dvRender();}
   catch(e){$('dvList').innerHTML=`<div class="muted">โหลดรายการไม่สำเร็จ (${esc(e.message||e)}) ลองกดรีเฟรช หรือเข้าสู่ระบบ Google อีกครั้ง</div>`;}
 }
-async function openDriveView(){
+async function openDriveView(opt){
+  const pick=!!(opt&&opt.pick===true);
   if(!gReady()){try{await gLogin();}catch(e){$('gInfo').textContent='Google Drive: เข้าสู่ระบบไม่สำเร็จ ('+(e&&e.message||e)+')';return;}}
-  try{const root=await gRoot(); dv.stack=[{id:root,name:G_ROOT}];}catch(e){$('gInfo').textContent='Google Drive: เปิดโฟลเดอร์ไม่สำเร็จ ('+(e&&e.message||e)+')';return;}
+  await driveSyncOnce();
+  $('dvMsg').hidden=true; $('dvHint').textContent=`กด "ใช้ไฟล์นี้" ที่ไฟล์ Excel (.xlsx) เพื่อดึงเข้าโปรแกรมเป็นไฟล์บัญชีของอาคาร ${cb.name} ไฟล์ที่เลือกจะไม่ถูกอัปโหลดทับไฟล์ "${BOOK_FILE}" บน Drive`;
+  try{const root=await gRoot(); dv.stack=[{id:root,name:G_ROOT}]; if(pick){const fid=await gFind(safeName(cb.name),root,true); if(fid)dv.stack.push({id:fid,name:safeName(cb.name)});}}catch(e){$('gInfo').textContent='Google Drive: เปิดโฟลเดอร์ไม่สำเร็จ ('+(e&&e.message||e)+')';return;}
   const u=G.user; $('dvAcct').textContent=u&&u.emailAddress?'บัญชี Google: '+u.emailAddress:'';
   if(!$('dlgDrive').open)$('dlgDrive').showModal(); await dvLoad();
 }
@@ -1811,8 +2054,7 @@ renderAcct();
 function mergeRegister(saved){if(!Array.isArray(saved))return;saved.forEach(e=>{if(!e.bld)e.bld=buildings[0].id;});const m=new Map(saved.map(e=>[rk(e),e]));register.forEach(e=>{const o=m.get(rk(e));if(!o||o.savedAt<e.savedAt)m.set(rk(e),e);});register=[...m.values()];}
 $('btnG').addEventListener('click',async()=>{
   if(!gcid()){$('gInfo').textContent='Google Drive: ยังไม่ได้ใส่ Google Client ID กด "ตั้งค่าผู้ออกใบเสร็จ" แล้วใส่ในช่องล่างสุด';$('btnIssuer').click();return;}
-  try{await gLogin({pick:gReady()}); const root=await gRoot(); try{mergeRegister(JSON.parse(await gGetText(REG_FILE,root)||'[]'));}catch(e){}
-    await saveRegister(); await syncDrive(); renderAcct(); render(); renderHist();}
+  try{await gLogin({pick:gReady()}); G.synced=false; await driveSyncOnce();}
   catch(e){$('gInfo').textContent='Google Drive: เข้าสู่ระบบไม่สำเร็จ ('+(e&&e.message||e)+') ตรวจ Client ID และที่อยู่เว็บที่อนุญาตใน Google Cloud';}
 });
 
