@@ -196,6 +196,17 @@ dialog.ms{width:min(1260px,calc(100% - 24px));max-height:94vh;max-height:94dvh;o
 
 
 /* แบบที่ยื่นแล้ว (ภ.ง.ด.94/90) */
+#dlgAdj{width:min(680px,calc(100% - 32px));max-height:92vh;max-height:92dvh;overflow:auto}
+#dlgAdj .adgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:12px 0}
+#dlgAdj fieldset{border:2px solid var(--line);border-radius:14px;padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;margin:0}
+#dlgAdj legend{font:700 17px var(--display);padding:0 6px}
+#dlgAdj input[type=number]{min-height:44px;font-size:17px;padding:6px 10px;border:2px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--ink);font-family:inherit;width:100%;box-sizing:border-box}
+#dlgAdj .adout{font-size:17px} #dlgAdj .adout b{font-size:19px}
+#dlgAdj .adbar{position:sticky;bottom:-20px;background:var(--panel);margin:10px -2px -20px;padding:10px 2px 20px;border-top:2px dashed var(--line);z-index:2}
+@media(max-width:600px){#dlgAdj .adbar{bottom:-14px;margin-bottom:-14px;padding-bottom:14px}}
+.adbtn{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;margin-top:4px;padding:2px 8px;border:2px solid var(--accent);border-radius:var(--hand);background:var(--panel);color:var(--ink);font:600 14px var(--display);cursor:pointer}
+.tag.adj{color:var(--accent);text-decoration:none}
+@media (max-width:600px){.adbtn .adt{display:none}}
 #dlgFil{width:min(720px,calc(100% - 32px));max-height:92vh;max-height:92dvh;overflow:auto}
 #dlgFil .form{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))} #dlgFil .field input.miss{border-color:var(--bad)}
 .fdck{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:15px} .fdck li{display:flex;gap:8px} .fdck li span{flex:none;width:20px;font-weight:700} .fdck li.ok span{color:var(--ok)} .fdck li.bad span{color:var(--bad)} .fdck li.bad{color:var(--bad)}
@@ -650,6 +661,27 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" id="dvClose" type="button">ปิด</button></div>
 </dialog>
 
+<dialog id="dlgAdj" aria-labelledby="adTitle">
+  <h2 id="adTitle" style="font-size:20px"></h2>
+  <div class="muted" id="adSub"></div>
+  <div class="adgrid">
+    <fieldset class="adset"><legend>ค่าไฟ</legend>
+      <label class="field" for="adEU">หน่วยไฟ<input id="adEU" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+      <label class="field" for="adER">เรทค่าไฟ (บาท/หน่วย)<input id="adER" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+      <div class="adout">ค่าไฟ <b id="adEA"></b></div><div class="hint" id="adEH"></div></fieldset>
+    <fieldset class="adset"><legend>ค่าน้ำ</legend>
+      <label class="field" for="adWU">หน่วยน้ำ<input id="adWU" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+      <label class="field" for="adWR">เรทค่าน้ำ (บาท/หน่วย)<input id="adWR" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+      <div class="adout">ค่าน้ำ <b id="adWA"></b></div><div class="hint" id="adWH"></div></fieldset>
+  </div>
+  <div class="note" id="adSum" aria-live="polite"></div>
+  <div class="muted" id="adSave" style="margin-top:8px" aria-live="polite"></div>
+  <div class="muted" style="margin-top:6px">ยอดต่อห้อง = หน่วย × เรท ปัดลงเป็นบาทเต็มเหมือนสูตรในไฟล์บัญชี ค่าที่แก้บันทึกอัตโนมัติและใช้กับใบเสร็จ ภาพรวม และภาษีของเดือนนี้ ไฟล์ Excel ที่อัปโหลดไม่ถูกแก้</div>
+  <div class="row adbar" style="justify-content:space-between">
+    <span><button class="btn" id="adBtnPrev" type="button">← ห้องก่อนหน้า</button> <button class="btn" id="adBtnNext" type="button">ห้องถัดไป →</button></span>
+    <span><button class="btn" id="adBtnRev" type="button">คืนค่าตามไฟล์</button> <button class="btn primary" id="adBtnOk" type="button">บันทึกและปิด</button></span></div>
+</dialog>
+
 <dialog id="dlgFil" aria-labelledby="fdTitle">
   <h2 id="fdTitle" style="font-size:20px">ตรวจค่าที่อ่านได้จากแบบที่ยื่น</h2>
   <div class="muted" id="fdSrc"></div><div class="muted" id="fdId"></div>
@@ -923,6 +955,7 @@ function render(){
     if(!issuer.nameTh)pills.push(`<span class="pill warn">ยังไม่ได้ตั้งค่าผู้ออกใบเสร็จ</span>`);
     else if(!(issuer.tax||'').trim())pills.push(`<span class="pill warn">ยังไม่ได้ใส่เลขผู้เสียภาษีผู้ออก (กดตั้งค่า) ใบเสร็จจึงไม่มีบรรทัด Tax ID</span>`);
     else if(!issuer.tax)pills.push(`<span class="pill warn">ยังไม่ได้ใส่เลขผู้เสียภาษีของผู้ออกใบเสร็จ (กดตั้งค่าอาคาร)</span>`);
+    if(cur.nAdj)pills.push(`<span class="pill warn">แก้หน่วย/เรทจากไฟล์ ${cur.nAdj} ห้อง (เฉพาะในเว็บนี้ ไฟล์ Excel ไม่เปลี่ยน)</span>`);
     const RM=regMap(), done=receipts.filter(r=>RM.has(rk(r))).length, diff=receipts.filter(r=>{const o=RM.get(rk(r));return o&&Math.abs(o.sum-r.sum)>0.005;}).length;
     if(done)pills.push(`<span class="pill">เคยบันทึกในทะเบียนแล้ว ${done} ใบ</span>`);
     pills.push(`<button type="button" class="btn" data-ms="1">ดูสรุปเดือนนี้ (ส่งออก Excel / PDF)</button>`);
@@ -930,11 +963,11 @@ function render(){
   }
   $('checks').innerHTML=pills.join('');
   $('list').tBodies[0].innerHTML=receipts.map((r,i)=>{const x=r.x, parts=[];
-    if(x.rent+x.common)parts.push('ค่าเช่า '+fmt0(x.rent+x.common)); if(x.eA+x.sA)parts.push('ไฟ '+fmt0(x.eA+x.sA)); if(x.wA+x.pA)parts.push('น้ำ '+fmt0(x.wA+x.pA));
+    if(x.rent+x.common)parts.push('ค่าเช่า '+fmt0(x.rent+x.common)); if(x.eA+x.sA)parts.push('ไฟ '+fmt0(x.eA+x.sA)); if(x.wA+x.pA)parts.push('น้ำ '+fmt0(x.wA+x.pA)); if(x.adj)parts.push('<span class="tag adj">แก้แล้ว</span>');
     const tag=x.status?`<span class="tag${/เข้า|ใหม่/.test(x.status)?' in':''}">${esc(x.status)}</span>`:'', diff=r.ok?'':' ชีต '+fmt(x.total);
     return `<tr data-i="${i}" class="${i===selIdx?'sel':''} ${r.ok?'':'err'}">
     <td class="c"><label class="ck"><input type="checkbox" data-on="${i}" ${r.on?'checked':''} aria-label="ออกใบเสร็จห้อง ${esc(x.room)}"></label></td>
-    <td><span class="room f${esc(String(x.room).charAt(0))}">${esc(x.room)}</span></td>
+    <td><span class="room f${esc(String(x.room).charAt(0))}">${esc(x.room)}</span>${cur&&!cur.sample?`<button type="button" class="adbtn" data-adj="${i}" aria-label="แก้หน่วยและเรท ห้อง ${esc(x.room)}" title="แก้หน่วยไฟ-น้ำและเรทของห้องนี้">✎<span class="adt">แก้ไข</span></button>`:''}</td>
     <td><strong>${esc(x.name)}</strong><span class="sub">${parts.join(' · ')||'ไม่มียอด'}</span><span class="sub">${esc(r.no)}<span class="mt">${tag||diff?' · ':''}${tag}${diff}</span></span></td>
     <td class="nt">${tag}${diff}</td><td class="n"><b>${fmt(r.sum)}</b></td></tr>`;}).join('');
   const on=receipts.filter(r=>r.on);
@@ -950,6 +983,7 @@ window.addEventListener('resize',fitPreview);
 
 /* ---------- เหตุการณ์ ---------- */
 $('list').addEventListener('click',e=>{
+  const ab=e.target.closest('button[data-adj]'); if(ab){selIdx=+ab.dataset.adj; render(); adjOpen(selIdx); return;}
   const cb=e.target.closest('input[data-on]'); if(cb){receipts[+cb.dataset.on].on=cb.checked;render();saveDraft();return;}
   if(e.target.closest('label.ck'))return;
   const tr=e.target.closest('tr[data-i]'); if(tr){selIdx=+tr.dataset.i;render();}
@@ -969,12 +1003,12 @@ async function loadFile(f){
   try{
     const buf=await f.arrayBuffer(); const wb=XLSX.read(buf,{type:'array'}); const ms=parseWorkbook(wb); try{taxPrefill=parseTaxPrefill(wb);}catch(e){taxPrefill=null;} cb.taxPrefill=taxPrefill;
     if(!ms.length){$('fileInfo').textContent=`ไม่พบชีตรายเดือนใน "${f.name}" ชื่อชีตต้องเป็นรูปแบบ "กรกฎาคม 2569" และมีหัวตาราง "ห้อง" ในคอลัมน์ A`;return;}
-    selIdx=0;receipts=[];taxFrom='';setMonths(ms,`ไฟล์: ${f.name} · พบ ${ms.length} เดือน`);goStep(2);if(!document.querySelector('.v-tax').hidden)renderTax();
+    adjApplyAll({id:cb.id,months:ms});selIdx=0;receipts=[];taxFrom='';setMonths(ms,`ไฟล์: ${f.name} · พบ ${ms.length} เดือน`);goStep(2);if(!document.querySelector('.v-tax').hidden)renderTax();
     await saveFile(cb,buf,f.name);
   }catch(err){$('fileInfo').textContent='เปิดไฟล์ไม่ได้: ไฟล์ต้องเป็น Excel (.xlsx) ลองบันทึกไฟล์ใหม่แล้วอัปโหลดอีกครั้ง';}
 }
 const BOOK_FILE='ไฟล์บัญชี.xlsx', BLD_FILE='ตั้งค่าอาคาร.json', XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-function parseInto(b,buf,name){const wb=XLSX.read(buf,{type:'array'}),ms=parseWorkbook(wb);if(!ms.length)return false;b.months=ms;try{b.taxPrefill=parseTaxPrefill(wb);}catch(e){b.taxPrefill=null;}b.info=`ไฟล์: ${name} · พบ ${ms.length} เดือน`;return true;}
+function parseInto(b,buf,name){const wb=XLSX.read(buf,{type:'array'}),ms=parseWorkbook(wb);if(!ms.length)return false;b.months=ms;adjApplyAll(b);try{b.taxPrefill=parseTaxPrefill(wb);}catch(e){b.taxPrefill=null;}b.info=`ไฟล์: ${name} · พบ ${ms.length} เดือน`;return true;}
 async function saveFile(b,buf,name){
   const where=[];
   try{await idb('readwrite',st=>st.put({buf,name,at:Date.now()},'file:'+b.id));where.push('เบราว์เซอร์เครื่องนี้');}catch(e){}
@@ -997,6 +1031,8 @@ async function syncDrive(){
   const syncNotes=await syncBooks(root);
   try{const t=await gGetText(DRAFT_FILE,root); if(t){const rd=JSON.parse(t); for(const k in rd){if(!drafts[k]||(rd[k].at||0)>(drafts[k].at||0))drafts[k]=rd[k];}}}catch(e){}
   persistDrafts();
+  try{const t=await gGetText(ADJ_FILE,root); if(t)adjMerge(JSON.parse(t));}catch(e){}
+  adjPersist(); buildings.forEach(adjApplyAll);
   try{await syncFilings();}catch(e){}
   fillBld(); selectBuilding(cb.id);
   if(wasSample&&step===1&&cb.months.length&&!cb.months[0].sample)goStep(2);
@@ -2148,6 +2184,109 @@ $('btnNameUse').addEventListener('click',()=>{const t=fileBldName(cb); if(!t)ret
 $('btnNameSkip').addEventListener('click',()=>{nmSkip[cb.id]=fileBldName(cb); try{localStorage.setItem('rc-nameskip',JSON.stringify(nmSkip));}catch(e){} $('nameNote').hidden=true;});
 function nmDlgHint(){const el=$('isFolder'); if(!el)return; const f=cb.folder?safeName(cb.folder):''; el.hidden=!f||f===safeName(cb.name);
   el.textContent=`โฟลเดอร์บน Google Drive ของอาคารนี้ยังใช้ชื่อเดิม "${f}" เพื่อให้ไฟล์เดิมอยู่ที่เดิม`;}
+/* ---------- แก้หน่วยไฟ-น้ำและเรทรายห้อง: ค่าที่แก้ซ้อนทับค่าจากไฟล์บัญชี เก็บในเบราว์เซอร์และ Google Drive (ไม่แก้ไฟล์ Excel) ---------- */
+const ADJ_FILE='ค่าที่แก้ไข.json';
+let adj={}; try{adj=JSON.parse(localStorage.getItem('rc-adj')||'{}')||{};}catch(e){}
+let adjTimer=null; const AD={i:-1,dirty:false};
+const adjKey=(b,m)=>b.id+'|'+m.name, adjFl=v=>Math.floor(v+1e-9);
+const adjRt=v=>v?String(Math.round(v*10000)/10000):'';
+/* ตัวเลขจากไฟล์ (เก็บครั้งแรกที่เห็น) ใช้คืนค่าและเป็นฐานคำนวณ */
+const adjBase=x=>x.o||(x.o={eU:x.eU,eA:x.eA,sU:x.sU,sA:x.sA,wU:x.wU,wA:x.wA,pU:x.pU,pA:x.pA,total:x.total});
+/* เรทตั้งต้นของห้อง (บาท/หน่วย): ถ้ายอดในไฟล์ = ปัดลง(หน่วย × เรทหลวงของเดือน) ใช้เรทหลวง ไม่งั้นใช้ยอด ÷ หน่วย */
+function adjRates(x,m){
+  const o=adjBase(x), mr=(u,b)=>u>0&&b>0?b/u:0;
+  const rate=(U,A,mrate)=>U>0?((mrate>0&&adjFl(U*mrate)===A)?mrate:A/U):mrate;
+  return {rE:rate(o.eU,o.eA,mr(m.uE,m.billE)),rW:rate(o.wU,o.wA,mr(m.uW,m.billW))};
+}
+/* คำนวณห้องหนึ่งจากค่าที่แก้ a (eU,wU,rE,rW ที่ไม่ใช่ null) ซ้อนบนค่าในไฟล์ · ยอด = ปัดลงเป็นบาทเต็มเหมือนสูตรในชีต */
+function adjCalc(x,m,a){
+  const o=adjBase(x), R=adjRates(x,m), has=k=>a[k]!=null;
+  const eU=has('eU')?a.eU:o.eU, wU=has('wU')?a.wU:o.wU, rE=has('rE')?a.rE:R.rE, rW=has('rW')?a.rW:R.rW;
+  const eA=has('eU')||has('rE')?adjFl(eU*rE):o.eA, wA=has('wU')||has('rW')?adjFl(wU*rW):o.wA;
+  const sy=has('eU')&&o.sU>0, pm=has('wU')&&o.pU>0;
+  const sU=sy?eU:o.sU, sA=sy?o.sA/o.sU*eU:o.sA, pU=pm?wU:o.pU, pA=pm?o.pA/o.pU*wU:o.pA;
+  const changed=has('eU')||has('wU')||has('rE')||has('rW');
+  return {eU,eA,sU,sA,wU,wA,pU,pA,rE,rW,R,total:changed?adjFl((x.rent||0)+(x.common||0)+eA+wA+sA+pA):o.total};
+}
+const adjEntry=(b,m,x)=>{const e=(adj[adjKey(b,m)]||{})[String(x.room)]; return e&&!e.del?e:null;};
+function adjRow(x,m,a){
+  const o=adjBase(x);
+  if(!a){Object.assign(x,o); x.adj=false; return;}
+  const c=adjCalc(x,m,a); x.eU=c.eU;x.eA=c.eA;x.sU=c.sU;x.sA=c.sA;x.wU=c.wU;x.wA=c.wA;x.pU=c.pU;x.pA=c.pA;x.total=c.total; x.adj=true;
+}
+/* ใช้ค่าที่แก้กับทุกห้องของเดือน แล้วปรับยอดรวมของชีตตามส่วนต่าง (ให้หน้าภาพรวม ภาษี และเทียบหลวงใช้ตัวเลขเดียวกัน) */
+function adjApplyMonth(b,m){
+  if(!m||m.sample)return; if(m.sheet0===undefined)m.sheet0=m.sheetTotal;
+  let d=0,n=0; for(const x of m.rows){const a=adjEntry(b,m,x); adjRow(x,m,a); if(x.adj){d+=x.total-x.o.total;n++;}}
+  m.sheetTotal=m.sheet0==null?null:m.sheet0+d; m.nAdj=n; m.dAdj=d;
+}
+const adjApplyAll=b=>{if(b&&b.months)b.months.forEach(m=>adjApplyMonth(b,m));};
+function adjPersist(){
+  try{localStorage.setItem('rc-adj',JSON.stringify(adj));}catch(e){}
+  clearTimeout(adjTimer); adjTimer=setTimeout(()=>{if(gReady())gRoot().then(r=>gPut(ADJ_FILE,r,new Blob([JSON.stringify(adj)]),'application/json')).catch(()=>{});},1500);
+}
+/* รวมค่าที่แก้จาก Drive: รายห้อง ฉบับที่ใหม่กว่าชนะ (ห้องที่คืนค่าแล้วจะเก็บเป็น del เพื่อไม่ให้ฉบับเก่ากลับมา) */
+function adjMerge(rd){
+  if(!rd||typeof rd!=='object')return;
+  for(const k in rd){const A=adj[k]||(adj[k]={}); for(const r in rd[k]){const n=rd[k][r]; if(n&&typeof n==='object'&&(!A[r]||(n.at||0)>(A[r].at||0)))A[r]=n;}}
+}
+/* บันทึกค่าที่แก้ของห้อง: patch = {eU,rE,wU,rW} (null = ใช้ค่าจากไฟล์) · ค่าที่เท่าไฟล์จะไม่เก็บ */
+function adjSet(x,patch){
+  const m=cur, k=adjKey(cb,m), A=adj[k]||(adj[k]={}), room=String(x.room), o=adjBase(x), R=adjRates(x,m), e={};
+  const old=A[room]&&!A[room].del?A[room]:{}, v=f=>patch[f]!==undefined?patch[f]:old[f];
+  const eq=(a,b,t)=>Math.abs(a-b)<=t;
+  const eU=v('eU'), wU=v('wU'), rE=v('rE'), rW=v('rW');
+  if(eU!=null&&!eq(eU,o.eU,1e-9))e.eU=eU; if(wU!=null&&!eq(wU,o.wU,1e-9))e.wU=wU;
+  if(rE!=null&&!eq(rE,R.rE,6e-5))e.rE=rE; if(rW!=null&&!eq(rW,R.rW,6e-5))e.rW=rW;
+  A[room]=Object.keys(e).length?{...e,at:Date.now()}:{del:true,at:Date.now()};
+  adjPersist(); adjApplyMonth(cb,m); compute(); refreshTabs();
+}
+/* ---------- หน้าต่างแก้ไข ---------- */
+/* อ่านช่อง: ว่าง = empty · เลขติดลบหรืออ่านไม่ได้ = NaN (ไม่บันทึก) */
+const adV=(id,empty)=>{const v=$(id).value.trim(); if(v==='')return empty; const n=parseFloat(v); return isFinite(n)&&n>=0?n:NaN;};
+const adRead=()=>({eU:adV('adEU',0),wU:adV('adWU',0),rE:adV('adER',null),rW:adV('adWR',null)});
+function adjFill(force){
+  const r=receipts[AD.i]; if(!r)return; const x=r.x, o=adjBase(x), a=adjEntry(cb,cur,x)||{}, c=adjCalc(x,cur,a), R=c.R;
+  $('adTitle').textContent=`แก้หน่วยและเรท · ห้อง ${x.room}`;
+  $('adSub').textContent=`${x.name} · ${cur.name} · ห้อง ${AD.i+1} จาก ${receipts.length}`;
+  const put=(id,val)=>{const el=$(id); if((force||el!==document.activeElement)&&el.value!==val)el.value=val;};
+  put('adEU',c.eU?String(c.eU):''); put('adER',adjRt(c.rE)); put('adWU',c.wU?String(c.wU):''); put('adWR',adjRt(c.rW));
+  const file=(U,A,rt)=>U>0?`ตามไฟล์: ${fmt0(U)} หน่วย × ${adjRt(rt)} = ${fmt(A)} บาท`:'ตามไฟล์: ไม่มีหน่วย';
+  $('adEH').textContent=file(o.eU,o.eA,R.rE); $('adWH').textContent=file(o.wU,o.wA,R.rW);
+  $('adBtnRev').disabled=!x.adj; adjOut();
+}
+/* ผลลัพธ์สดตามช่องที่พิมพ์ (ยังไม่บันทึกจนกว่าจะออกจากช่อง) */
+function adjOut(){
+  const r=receipts[AD.i]; if(!r)return; const x=r.x, a={}, cand=adRead(), bad=Object.values(cand).some(v=>v!==null&&isNaN(v));
+  Object.keys(cand).forEach(k=>{if(cand[k]!=null&&!isNaN(cand[k]))a[k]=cand[k];});
+  if(bad)$('adSave').textContent='ตัวเลขต้องไม่ติดลบ ช่องที่กรอกไม่ถูกต้องจะไม่ถูกบันทึก';
+  const c=adjCalc(x,cur,a), o=adjBase(x);
+  $('adEA').textContent=fmt(c.eA)+' บาท'; $('adWA').textContent=fmt(c.wA)+' บาท';
+  const base=(x.rent||0)+(x.common||0), oth=c.sA+c.pA;
+  $('adSum').innerHTML=`ค่าเช่า${x.common?'และส่วนกลาง':''} ${fmt(base)} + ค่าไฟ ${fmt(c.eA)} + ค่าน้ำ ${fmt(c.wA)}${oth?` + ค่าบริการ ${fmt(oth)}`:''} = <b>รวม ${fmt(c.total)} บาท</b>`+(Math.abs(c.total-o.total)>0.005?` <span class="muted">(ตามไฟล์ ${fmt(o.total)} · ต่าง ${c.total-o.total>=0?'+':'−'}${fmt(Math.abs(c.total-o.total))})</span>`:'');
+}
+function adjCommit(){
+  if(!AD.dirty)return; AD.dirty=false; const r=receipts[AD.i]; if(!r)return;
+  const c=adRead(); if(Object.values(c).some(v=>v!==null&&isNaN(v))){adjFill(true); $('adSave').textContent='ตัวเลขต้องไม่ติดลบ ค่าที่กรอกไม่ถูกต้องไม่ได้บันทึก คืนเป็นค่าเดิมแล้ว'; return;}
+  adjSet(r.x,c);
+  adjFill(); const t=new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  $('adSave').textContent=`บันทึกแล้ว ${t} · ในเบราว์เซอร์นี้${gReady()?' และ Google Drive':' (ยังไม่ได้เข้าสู่ระบบ Google จึงยังไม่ขึ้น Drive)'} · ไฟล์ Excel ไม่เปลี่ยน`;
+}
+function adjOpen(i){
+  const r=receipts[i]; if(!r||!cur||cur.sample)return; AD.i=i; AD.dirty=false; selIdx=i; $('adSave').textContent='';
+  adjFill(); if(!$('dlgAdj').open)$('dlgAdj').showModal(); $('adEU').focus();
+}
+function adjStep(d){adjCommit(); const n=receipts.length; if(!n)return; AD.i=(AD.i+d+n)%n; selIdx=AD.i; AD.dirty=false; $('adSave').textContent=''; render(); adjFill(); $('adEU').focus();}
+(function adjInit(){
+  const D=$('dlgAdj');
+  D.addEventListener('input',e=>{if(e.target.matches('input[type=number]')){AD.dirty=true; adjOut();}});
+  D.addEventListener('change',e=>{if(e.target.matches('input[type=number]'))adjCommit();});
+  D.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=number]')){e.preventDefault(); e.target.blur();}});
+  D.addEventListener('close',()=>{adjCommit(); AD.i=-1; render();});
+  $('adBtnPrev').addEventListener('click',()=>adjStep(-1)); $('adBtnNext').addEventListener('click',()=>adjStep(1));
+  $('adBtnRev').addEventListener('click',()=>{const r=receipts[AD.i]; if(!r)return; AD.dirty=false; adjSet(r.x,{eU:null,wU:null,rE:null,rW:null}); adjFill(); $('adSave').textContent='คืนค่าตามไฟล์แล้ว (บันทึกแล้ว)';});
+  $('adBtnOk').addEventListener('click',()=>{adjCommit(); D.close();});
+})();
 /* ---------- ส่งออก Excel ---------- */
 $('btnExport').addEventListener('click',async()=>{
   const info=t=>{$('expInfo').hidden=false;$('expInfo').textContent=t;};
