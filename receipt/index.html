@@ -206,6 +206,7 @@ dialog.ms{width:min(1260px,calc(100% - 24px));max-height:94vh;max-height:94dvh;o
 @media(max-width:600px){#dlgAdj .adbar{bottom:-14px;margin-bottom:-14px;padding-bottom:14px}}
 .adbtn{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;margin-top:4px;padding:2px 8px;border:2px solid var(--accent);border-radius:var(--hand);background:var(--panel);color:var(--ink);font:600 14px var(--display);cursor:pointer}
 .tag.adj{color:var(--accent);text-decoration:none}
+table.list.ms tr.vac td{color:var(--muted)} .tag.vac{color:var(--muted);text-decoration:none;font-weight:400}
 @media (max-width:600px){.adbtn .adt{display:none}}
 /* แก้ไขทุกห้อง */
 .btn.on{background:var(--accent);color:var(--panel)}
@@ -787,17 +788,22 @@ function parseWorkbook(wb){
     const ws=wb.Sheets[name]; const cell=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r,c})];return x?x.v:undefined;};
     let hdr=-1; for(let r=0;r<12;r++){if(String(cell(r,0)??'').trim()==='ห้อง'){hdr=r;break;}}
     if(hdr<0)continue;
-    const rows=[]; let sheetTotal=null;
+    const rows=[], vacant=[]; let sheetTotal=null;
     for(let r=hdr+1;r<hdr+120;r++){
       const b=String(cell(r,1)??'').trim();
       if(b.startsWith('รวมค่าห้อง')){sheetTotal=num(cell(r,12));break;}
-      const total=num(cell(r,12)); if(!b||!total)continue;
+      const total=num(cell(r,12));
+      if(!b||!total){
+        const rm=String(cell(r,0)??'').trim(), st=String(cell(r,13)??'').trim();
+        if(!b&&!total&&rm&&rm.length<=10&&!/^รวม/.test(rm)&&(/ว่าง/.test(st)||/^\d[\dA-Za-z\-\/.]*$/.test(rm))&&![2,3,4,5,6,7,8,9,10,11].some(c=>num(cell(r,c))))vacant.push({room:cell(r,0),status:st,at:rows.length});
+        continue;
+      }
       rows.push({room:cell(r,0),name:b,rent:num(cell(r,2)),common:num(cell(r,3)),eU:num(cell(r,4)),eA:num(cell(r,5)),sU:num(cell(r,6)),sA:num(cell(r,7)),
         wU:num(cell(r,8)),wA:num(cell(r,9)),pU:num(cell(r,10)),pA:num(cell(r,11)),total,status:String(cell(r,13)??'').trim(),bill:num(cell(r,14))||null});
     }
     const flag=[0,1,2].some(r=>{for(let c=0;c<16;c++){if(String(cell(r,c)??'').includes('สมมติ'))return true;}return false;});
     let billE=0,billW=0,uE=0,uW=0; for(let r=hdr+1;r<hdr+130;r++){if(String(cell(r,2)??'').includes('ตัวเลขจากบิล')){billE=num(cell(r,5));billW=num(cell(r,9));uE=num(cell(r,4));uW=num(cell(r,8));break;}}
-    months.push({name,mi:MONTHS.indexOf(m[1]),year:+m[2],rows,sheetTotal,draft:flag,billE,billW,uE,uW});
+    months.push({name,mi:MONTHS.indexOf(m[1]),year:+m[2],rows,vacant,sheetTotal,draft:flag,billE,billW,uE,uW});
   }
   try{const bt=ovTitle(wb); if(bt)months.forEach(m=>{m.bTitle=bt;});}catch(e){}
   return months;
@@ -1828,18 +1834,22 @@ function msCalc(b,M){
     return {room:x.room,name:x.name,rent:x.rent||0,common:x.common||0,eU:x.eU||0,eA:x.eA||0,wU:x.wU||0,wA:x.wA||0,oA,total:x.total||0,status:x.status||'',no:reg.get(String(x.room))||'',diff:Math.round(((x.total||0)-parts)*100)/100};});
   const T={rent:0,common:0,eU:0,eA:0,wU:0,wA:0,oA:0,total:0};
   rows.forEach(r=>{for(const k in T)T[k]+=r[k];}); for(const k in T)T[k]=Math.round(T[k]*100)/100;
-  return {rows,T,n:rows.length,issued:rows.filter(r=>r.no).length,sheet:M.sheetTotal,sheetDiff:M.sheetTotal==null?null:Math.round((T.total-M.sheetTotal)*100)/100,badRows:rows.filter(r=>Math.abs(r.diff)>0.5).length,draft:!!M.draft,sample:!!M.sample};
+  /* ห้องว่างตามชีต (ไม่มีผู้เช่า ไม่มีเงิน) แทรกตามลำดับห้องในชีต · ไม่นับในยอดรวม จำนวนห้อง และการตรวจยอด */
+  const vac=(M.vacant||[]).map(v=>({room:v.room,name:'',vac:true,rent:0,common:0,eU:0,eA:0,wU:0,wA:0,oA:0,total:0,status:v.status||'ว่าง',no:'',diff:0,at:v.at}));
+  const list=[]; let vi=0; rows.forEach((r,i)=>{while(vi<vac.length&&vac[vi].at<=i)list.push(vac[vi++]); list.push(r);}); while(vi<vac.length)list.push(vac[vi++]);
+  return {rows,list,nv:vac.length,T,n:rows.length,issued:rows.filter(r=>r.no).length,sheet:M.sheetTotal,sheetDiff:M.sheetTotal==null?null:Math.round((T.total-M.sheetTotal)*100)/100,badRows:rows.filter(r=>Math.abs(r.diff)>0.5).length,draft:!!M.draft,sample:!!M.sample};
 }
 const MS_COLS=[['ห้อง','room'],['ผู้เช่า','name'],['ค่าเช่า','rent',1],['ส่วนกลาง','common',1],['ไฟ (หน่วย)','eU',2],['ไฟ (บาท)','eA',1],['น้ำ (หน่วย)','wU',2],['น้ำ (บาท)','wA',1],['อื่น ๆ','oA',1],['รวม (บาท)','total',1]];
 function msTable(C){
   const head='<thead><tr>'+MS_COLS.map(([t,k,n])=>`<th${n?' class="n"':''}>${t}</th>`).join('')+'<th>หมายเหตุ</th><th>เลขที่ใบเสร็จ</th></tr></thead>';
-  const body='<tbody>'+(C.rows.length?C.rows.map(r=>`<tr${Math.abs(r.diff)>0.5?' class="err"':''}>`+MS_COLS.map(([t,k,n])=>n?`<td class="n">${fmt0(r[k])}</td>`:`<td>${esc(r[k])}</td>`).join('')
-    +`<td>${r.status?`<span class="tag${/เข้า|ใหม่/.test(r.status)?' in':''}">${esc(r.status)}</span>`:''}${Math.abs(r.diff)>0.5?` <span class="tag">ชีตต่างจากรายการ ${fmt(r.diff)}</span>`:''}</td><td>${esc(r.no)}</td></tr>`).join(''):'<tr><td colspan="12" class="muted">เดือนนี้ไม่มีรายการ</td></tr>')+'</tbody>';
+  const body='<tbody>'+(C.list.length?C.list.map(r=>`<tr${r.vac?' class="vac"':Math.abs(r.diff)>0.5?' class="err"':''}>`+MS_COLS.map(([t,k,n])=>n?`<td class="n">${r.vac?'':fmt0(r[k])}</td>`:`<td>${esc(r[k])}</td>`).join('')
+    +`<td>${r.status?`<span class="tag${r.vac?' vac':/เข้า|ใหม่/.test(r.status)?' in':''}">${esc(r.status)}</span>`:''}${Math.abs(r.diff)>0.5?` <span class="tag">ชีตต่างจากรายการ ${fmt(r.diff)}</span>`:''}</td><td>${esc(r.no)}</td></tr>`).join(''):'<tr><td colspan="12" class="muted">เดือนนี้ไม่มีรายการ</td></tr>')+'</tbody>';
   const foot=`<tfoot><tr><td></td><td>รวม ${C.n} ห้อง</td>`+MS_COLS.slice(2).map(([t,k,n])=>`<td class="n">${n===2?fmt0(C.T[k]):fmt(C.T[k])}</td>`).join('')+'<td></td><td>'+(C.issued?`ออกแล้ว ${C.issued}`:'')+'</td></tr></tfoot>';
   return `<caption class="sr">สรุปรายห้อง</caption>`+head+body+foot;
 }
 function msChips(b,M,C){
   const p=[]; p.push(`<span class="pill">${C.n} ห้อง · รวม ${fmt(C.T.total)} บาท</span>`);
+  if(C.nv)p.push(`<span class="pill">ห้องว่าง ${C.nv} ห้อง (ทั้งอาคาร ${C.n+C.nv} ห้อง)</span>`);
   p.push(`<span class="pill">ค่าเช่า+ส่วนกลาง ${fmt(C.T.rent+C.T.common)}</span><span class="pill">ไฟ ${fmt(C.T.eA)}</span><span class="pill">น้ำ ${fmt(C.T.wA)}</span>`+(C.T.oA?`<span class="pill">อื่น ๆ ${fmt(C.T.oA)}</span>`:''));
   if(C.sheetDiff!=null)p.push(Math.abs(C.sheetDiff)<0.51?`<span class="pill ok">รวมรายห้องตรงกับยอดรวมของชีต</span>`:`<span class="pill bad">รวมรายห้อง ${fmt(C.T.total)} ไม่ตรงกับยอดรวมของชีต ${fmt(C.sheet)} (ต่าง ${fmt(C.sheetDiff)})</span>`);
   if(C.badRows)p.push(`<span class="pill bad">ยอดรวมของชีตต่างจากรายการ ${C.badRows} ห้อง</span>`);
@@ -1870,12 +1880,12 @@ $('btnMs2').addEventListener('click',()=>openMs(cb.id,cur)); $('btnMsYear').addE
 /* ---------- ส่งออก ---------- */
 const msMoney='#,##0.00', msInt='#,##0';
 function msSheetMonth(b,M){
-  const C=msCalc(b,M), aoa=[[`สรุปรายเดือน ${msTitle(b,M)}`],[`${C.n} ห้อง · รวม ${C.T.total} บาท`+(b.issuer&&b.issuer.nameTh?` · ผู้ออก ${b.issuer.nameTh}`:'')],[C.draft?(C.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'):''],[],
+  const C=msCalc(b,M), aoa=[[`สรุปรายเดือน ${msTitle(b,M)}`],[`${C.n} ห้อง`+(C.nv?` · ห้องว่าง ${C.nv} ห้อง`:'')+` · รวม ${C.T.total} บาท`+(b.issuer&&b.issuer.nameTh?` · ผู้ออก ${b.issuer.nameTh}`:'')],[C.draft?(C.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'):''],[],
     [...MS_COLS.map(c=>c[0]),'หมายเหตุ','เลขที่ใบเสร็จ']];
-  C.rows.forEach(r=>aoa.push([r.room,r.name,...MS_COLS.slice(2).map(c=>r[c[1]]||0),r.status+(Math.abs(r.diff)>0.5?` (ชีตต่างจากรายการ ${r.diff})`:''),r.no]));
-  const ws=XLSX.utils.aoa_to_sheet(aoa), r0=5, r1=r0+C.rows.length, tr=r1+1;
+  C.list.forEach(r=>aoa.push([r.room,r.name,...MS_COLS.slice(2).map(c=>r.vac?'':(r[c[1]]||0)),r.status+(Math.abs(r.diff)>0.5?` (ชีตต่างจากรายการ ${r.diff})`:''),r.no]));
+  const ws=XLSX.utils.aoa_to_sheet(aoa), r0=5, r1=r0+C.list.length, tr=r1+1;
   XLSX.utils.sheet_add_aoa(ws,[['', 'รวม '+C.n+' ห้อง']],{origin:{r:tr-1,c:0}});
-  MS_COLS.slice(2).forEach((c,j)=>{const col=XLSX.utils.encode_col(2+j); ws[XLSX.utils.encode_cell({r:tr-1,c:2+j})]={t:'n',v:C.T[c[1]],f:C.rows.length?`SUM(${col}${r0+1}:${col}${r1})`:undefined,z:c[2]===2?msInt:msMoney};});
+  MS_COLS.slice(2).forEach((c,j)=>{const col=XLSX.utils.encode_col(2+j); ws[XLSX.utils.encode_cell({r:tr-1,c:2+j})]={t:'n',v:C.T[c[1]],f:C.list.length?`SUM(${col}${r0+1}:${col}${r1})`:undefined,z:c[2]===2?msInt:msMoney};});
   if(C.sheet!=null){XLSX.utils.sheet_add_aoa(ws,[['','ยอดรวมของชีตบัญชี'],['','ผลต่าง (รวมรายห้อง − ยอดชีต)']],{origin:{r:tr,c:0}});
     ws[XLSX.utils.encode_cell({r:tr,c:9})]={t:'n',v:C.sheet,z:msMoney}; ws[XLSX.utils.encode_cell({r:tr+1,c:9})]={t:'n',v:C.sheetDiff,f:`J${tr}-J${tr+1}`,z:msMoney};}
   for(let r=r0;r<r1;r++)MS_COLS.slice(2).forEach((c,j)=>{const a=XLSX.utils.encode_cell({r,c:2+j}); if(ws[a]){ws[a].z=c[2]===2?msInt:msMoney;}});
@@ -1907,18 +1917,18 @@ function msBuildXlsx(b,M,all){
 const MS_W=1123, MS_H=794;
 const msTd=(v,n,x)=>`<td style="padding:0 6px;height:26px;border-bottom:1px solid #c9ced6;${n?'text-align:right;':''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${x||''}">${v}</td>`;
 function msPages(b,M,C){
-  const rows=C.rows, pages=[]; let i=0,first=true;
+  const rows=C.list, pages=[]; let i=0,first=true;
   for(;;){const cap=first?21:24, rem=rows.length-i; if(rem<=cap-2){pages.push(rows.slice(i));break;} pages.push(rows.slice(i,i+cap)); i+=cap; first=false;}
   const W=[56,230,82,72,62,82,62,78,70,92,165], colg='<colgroup>'+W.map(w=>`<col style="width:${w}px">`).join('')+'</colgroup>';
   const th=(t,r)=>`<th style="padding:0 6px;height:32px;background:#e8edf5;border-bottom:2px solid #1f3a8a;font-weight:700;text-align:${r?'right':'left'};white-space:nowrap">${t}</th>`;
   const head='<tr>'+MS_COLS.map((c,j)=>th(c[0],j>=2)).join('')+th('หมายเหตุ / เลขที่ใบเสร็จ',0)+'</tr>';
   const when=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
   return pages.map((pr,pi)=>{const last=pi===pages.length-1;
-    const top=pi===0?`<div style="font-size:26px;font-weight:700;color:#1f3a8a;line-height:1.25">สรุปรายเดือน ${esc(msTitle(b,M))}</div><div style="font-size:15px;color:#333;margin:2px 0 4px">${b.issuer&&b.issuer.nameTh?esc(b.issuer.nameTh)+' · ':''}${C.n} ห้อง · รวม ${fmt(C.T.total)} บาท · ค่าเช่า+ส่วนกลาง ${fmt(C.T.rent+C.T.common)} · ไฟ ${fmt(C.T.eA)} · น้ำ ${fmt(C.T.wA)}${C.T.oA?' · อื่น ๆ '+fmt(C.T.oA):''}</div>`
+    const top=pi===0?`<div style="font-size:26px;font-weight:700;color:#1f3a8a;line-height:1.25">สรุปรายเดือน ${esc(msTitle(b,M))}</div><div style="font-size:15px;color:#333;margin:2px 0 4px">${b.issuer&&b.issuer.nameTh?esc(b.issuer.nameTh)+' · ':''}${C.n} ห้อง${C.nv?' · ห้องว่าง '+C.nv+' ห้อง':''} · รวม ${fmt(C.T.total)} บาท · ค่าเช่า+ส่วนกลาง ${fmt(C.T.rent+C.T.common)} · ไฟ ${fmt(C.T.eA)} · น้ำ ${fmt(C.T.wA)}${C.T.oA?' · อื่น ๆ '+fmt(C.T.oA):''}</div>`
       :`<div style="font-size:18px;font-weight:700;color:#1f3a8a;margin-bottom:6px">สรุปรายเดือน ${esc(msTitle(b,M))} (ต่อ)</div>`;
     const warn=pi===0&&C.draft?`<div style="display:inline-block;border:1.5px solid #b45309;color:#b45309;padding:0 10px;border-radius:8px;font-size:14px;margin-bottom:4px">${C.sample?'ข้อมูลตัวอย่าง':'ชีตนี้ระบุว่าเป็นตัวเลขสมมติ'}</div>`:'';
-    const body=pr.map(r=>'<tr>'+msTd(esc(r.room),0)+msTd(esc(r.name),0)+MS_COLS.slice(2).map(c=>msTd(fmt0(r[c[1]]),1)).join('')
-      +msTd(`${r.status?esc(r.status):''}${r.status&&r.no?' · ':''}${esc(r.no)}`,0)+'</tr>').join('');
+    const body=pr.map(r=>{const g=r.vac?'color:#6b7280;':''; return '<tr>'+msTd(esc(r.room),0,g)+msTd(esc(r.name),0,g)+MS_COLS.slice(2).map(c=>msTd(r.vac?'':fmt0(r[c[1]]),1)).join('')
+      +msTd(`${r.status?esc(r.status):''}${r.status&&r.no?' · ':''}${esc(r.no)}`,0,g)+'</tr>';}).join('');
     const foot=last?'<tr style="font-weight:700;background:#eef2f8"><td style="padding:0 6px;height:30px;border-top:2px solid #1f3a8a"></td><td style="padding:0 6px;border-top:2px solid #1f3a8a">รวม '+C.n+' ห้อง</td>'+MS_COLS.slice(2).map(c=>`<td style="padding:0 6px;border-top:2px solid #1f3a8a;text-align:right">${c[2]===2?fmt0(C.T[c[1]]):fmt(C.T[c[1]])}</td>`).join('')+`<td style="padding:0 6px;border-top:2px solid #1f3a8a">${C.issued?'ออกใบเสร็จแล้ว '+C.issued+' ห้อง':''}</td></tr>`
       +(C.sheet!=null?`<tr><td colspan="11" style="padding:4px 6px;font-size:13px;color:${Math.abs(C.sheetDiff)<0.51?'#166534':'#b91c1c'}">${Math.abs(C.sheetDiff)<0.51?'รวมรายห้องตรงกับยอดรวมของชีตบัญชี '+fmt(C.sheet):'รวมรายห้องไม่ตรงกับยอดรวมของชีตบัญชี '+fmt(C.sheet)+' (ต่าง '+fmt(C.sheetDiff)+')'}</td></tr>`:''):'';
     return `<div style="width:${MS_W}px;height:${MS_H}px;box-sizing:border-box;padding:34px 36px 30px;background:#fff;color:#111;font-family:var(--body),'Noto Sans Thai',sans-serif;font-size:14px;position:relative;overflow:hidden">${top}${warn}
