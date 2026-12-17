@@ -256,6 +256,17 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
 .utc svg .ut-drag{cursor:ns-resize} .utc svg .ut-hd{cursor:ns-resize;outline:none}
 .utc svg .ut-hr{fill:var(--panel);stroke:var(--accent);stroke-width:3} .utc svg .ut-ht{font-weight:700;fill:var(--ink)}
 .utc svg .ut-hd:focus-visible .ut-hr{stroke:var(--ink);stroke-width:4}
+.utm-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;gap:6px}
+.seg .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.utm-sc{overflow-x:auto;overscroll-behavior-x:contain}
+.utc .utm-sc svg{margin:0 auto;touch-action:pan-x pan-y}
+.utlg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0;font-size:14px;color:var(--muted)}
+.utlg span{display:inline-flex;align-items:center;gap:6px}
+.utlg i{display:inline-block;width:18px;height:14px;box-sizing:border-box;border:2px solid var(--ink);background:var(--tint)}
+.utlg i.f{background:var(--accent);border-color:var(--accent)} .utlg i.n{border:2px dashed var(--accent)} .utlg i.o{background:var(--warn);border-color:var(--warn)}
+.utlg i.l{width:22px;height:0;border-width:2.5px 0 0;border-style:dashed;background:none}
+.utc svg .ut-mt{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:5 3}
 
 .dvrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 12px;border-bottom:1.5px dashed var(--line);min-height:52px}
 .dvrow:last-child{border-bottom:0}
@@ -546,6 +557,13 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
   <div class="muted">ลากแท่งทางขวา (หรือกดแท่งแล้วใช้ปุ่มลูกศร Shift = ทีละ 10) แท่งยิ่งสูง ส่วนต่างยิ่งน้อย · ส่วนต่าง = (หน่วยบิลหลวง − หน่วยรวมของผู้เช่า) ÷ หน่วยบิลหลวง คือหน่วยส่วนกลาง หน่วยที่เจ้าของใช้เอง และส่วนที่สูญเสียในระบบ · หน่วยบิลหลวงอ่านจากแถว "ตัวเลขจากบิล" ของแต่ละชีต · เส้นประ = เกณฑ์ส่วนต่าง 20% · ส่วนที่ขีดประต่อบนแท่งคือหน่วยที่ผู้เช่าต้องใช้เพิ่มถึงเป้า ส่วนสีส้มคือหน่วยที่ใช้เกินเป้า</div>
   <div class="tiles" id="utTiles"></div>
   <div class="note" id="utNote"></div>
+  <figure class="utc utm" id="utcM"><div class="utm-top"><figcaption>เทียบรายเดือน</figcaption>
+    <span class="seg" id="utmSeg" role="group" aria-label="เลือกหน่วยที่จะดูรายเดือน"><button class="btn" type="button" data-mk="E" aria-pressed="true">หน่วยไฟ</button><button class="btn" type="button" data-mk="W" aria-pressed="false">หน่วยน้ำ</button></span></div>
+    <div class="utlg" id="utmLegend"><span><i></i>หน่วยบิลหลวง</span><span><i class="f"></i>หน่วยผู้เช่า</span><span><i class="n"></i>ต้องใช้เพิ่มถึงเป้า</span><span><i class="o"></i>ใช้เกินเป้า</span><span><i class="l"></i><b id="utmTgt">เส้นเป้า 20%</b></span></div>
+    <div class="utm-sc" tabindex="0" role="region" aria-label="กราฟรายเดือน เลื่อนดูซ้าย-ขวาได้"><svg id="utSvgM" role="img" viewBox="0 0 400 110"></svg></div>
+    <div class="utin"><label class="field" for="utmNum">เป้าส่วนต่างจากหน่วยหลวง (%)<input id="utmNum" type="number" min="0" max="90" step="0.1" inputmode="decimal"></label>
+      <span class="row" style="margin:0"><button class="btn" id="utmRef" type="button">เกณฑ์ 20%</button></span></div>
+    <div class="muted" id="utmInfo" style="margin-top:8px"></div></figure>
   <details><summary>ตารางรายเดือน (ข้อมูลเดียวกับกราฟ)</summary><div class="tw" style="margin-top:8px"><table class="list" id="utTable"></table></div></details>
   <details id="utLaw"><summary>หมายเหตุเรื่องราคาต่อหน่วยที่เก็บจากผู้เช่า (สคบ.)</summary>
     <div class="note" style="margin-top:8px"><span id="utPrice"></span><br>ประกาศคณะกรรมการว่าด้วยสัญญา เรื่อง ธุรกิจให้เช่าอาคารเพื่ออยู่อาศัย พ.ศ. 2568 (มีผลตั้งแต่ 4 ก.ย. 2568) ให้เก็บค่าน้ำ-ค่าไฟจากผู้เช่าได้ไม่เกินอัตราที่การไฟฟ้า/การประปาเรียกเก็บจากผู้ให้เช่า ห้ามบวกกำไรส่วนต่าง และต้องระบุวิธีคำนวณในสัญญา ผู้ฝ่าฝืนมีโทษจำคุกไม่เกิน 1 ปี หรือปรับไม่เกิน 200,000 บาท หรือทั้งจำทั้งปรับ ตามที่ สคบ. แถลงเมื่อ 17 ก.ค. 2569 (<a href="https://www.prd.go.th/th/content/category/detail/id/33/iid/523175" target="_blank" rel="noopener">ข่าวจากกรมประชาสัมพันธ์</a>) เป็นข้อมูลประกอบ ไม่ใช่คำแนะนำทางกฎหมาย สอบถามเพิ่มได้ที่สายด่วน สคบ. 1166</div></details>
@@ -1963,7 +1981,7 @@ $('dvList').addEventListener('click',e=>{const b=e.target.closest('[data-use]');
 $('btnPickDrive').addEventListener('click',()=>openDriveView({pick:true}));
 
 /* ---------- หน่วยน้ำ-ไฟ เทียบมิเตอร์หลวง: ลากกราฟแท่งตั้งเป้าส่วนต่างหน่วย (% ของหน่วยหลวง) แล้วดูว่าผู้เช่าต้องใช้เพิ่ม/ลดกี่หน่วย ---------- */
-const UT={Y:0,scope:'h2',g:{E:20,W:20},key:'',M:null};
+const UT={Y:0,scope:'h2',g:{E:20,W:20},key:'',M:null,mk:'E'};
 const UT_REF=20, UT_MAXG=90, UT_G={W:400,H:318,L:58,R:272,T:44,B:258};
 const UT_K={E:{lab:'หน่วยไฟ',pr:'ค่าไฟ',U:'eU',T:'TE',R:'rE',B:'billE',M:'uE',ok:'okE',okU:'okEU'},W:{lab:'หน่วยน้ำ',pr:'ค่าน้ำ',U:'wU',T:'TW',R:'rW',B:'billW',M:'uW',ok:'okW',okU:'okWU'}};
 const utF0=n=>Math.round(n).toLocaleString('en-US'), utF1=n=>(Math.round(n*10)/10).toFixed(1);
@@ -2018,6 +2036,37 @@ function utChart(a,k){
   <text x="112" y="${B+20}" text-anchor="middle" class="ut-a">หน่วยบิลหลวง</text><text x="112" y="${B+37}" text-anchor="middle" class="ut-a">(มิเตอร์หลวง)</text>
   <text x="212" y="${B+20}" text-anchor="middle" class="ut-a">หน่วยผู้เช่า</text><text x="212" y="${B+37}" text-anchor="middle" class="ut-a">(รวมทุกห้อง)</text>${lab}`;
 }
+/* เทียบรายเดือน: แท่งหลวง (โปร่ง) คู่แท่งผู้เช่า (ทึบ) ของแต่ละเดือน พร้อมเส้นเป้า g% และส่วนต่างจริงเหนือแท่ง */
+function utMonthly(M){
+  const k=UT.mk, K=UT_K[k], ms=M.sc, g=UT.g[k], svg=$('utSvgM'), data=ms.filter(x=>x[K.okU]);
+  $('utmSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mk===k)));
+  $('utmNum').value=data.length?String(g):''; $('utmNum').disabled=!data.length; $('utmRef').disabled=!data.length;
+  $('utmTgt').textContent='เส้นเป้า '+g+'%'; $('utmLegend').hidden=!data.length;
+  if(!data.length){svg.setAttribute('viewBox','0 0 400 110'); svg.style.minWidth='0'; svg.style.maxWidth='none'; svg.setAttribute('aria-label',`ไม่มีข้อมูล${K.lab}รายเดือนในช่วงนี้`);
+    svg.innerHTML=`<text x="200" y="58" text-anchor="middle" class="ut-a">ไม่มีข้อมูลหน่วยบิลหลวงของ${K.lab}ในช่วงนี้</text>`; $('utmInfo').textContent=''; return;}
+  const SL=64, L=58, R=12, T=34, B=236, H=B+(ms.some(x=>!x[K.okU])?48:30), n=ms.length, W=L+n*SL+R, ph=B-T;
+  const top=Math.max(...data.map(x=>x[K.M]),...data.map(x=>x[K.U]))*1.12, step=utNice(top/4), yMax=Math.ceil(top/step)*step, y=v=>B-Math.max(0,Math.min(v,yMax))/yMax*ph;
+  let grid=''; for(let v=0;v<=yMax+1e-6;v+=step)grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" class="ut-g"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" class="ut-a">${utF0(v)}</text>`;
+  let body='';
+  ms.forEach((x,i)=>{
+    const x0=L+i*SL, cx=x0+SL/2, lab=MABBR[x.mi]+(x.flag?'*':'');
+    body+=`<text x="${cx}" y="${B+20}" text-anchor="middle" class="ut-a">${esc(lab)}</text>`;
+    if(!x[K.okU]){body+=`<text x="${cx}" y="${B-8}" text-anchor="middle" class="ut-a">–</text><text x="${cx}" y="${B+37}" text-anchor="middle" class="ut-a">ไม่มีข้อมูล</text>`; return;}
+    const m=x[K.M], u=x[K.U], tg=m*(1-g/100), d=tg-u, yM=y(m), yT=y(u), yG=y(tg), gp=(m-u)/m*100;
+    const tip=`${x.name}: หน่วยบิลหลวง ${utF0(m)} · ผู้เช่าใช้ ${utF0(u)} · ส่วนต่าง ${utF1(gp)}% · เป้า ${g}% = ${utF0(tg)} หน่วย · ถึงเป้า ${Math.abs(d)<0.5?'แล้ว':utSigned(d)+' หน่วย'}`;
+    body+=`<g><title>${esc(tip)}</title>
+      <rect x="${x0+8}" y="${yM}" width="22" height="${Math.max(0,B-yM)}" class="ut-b1"/>
+      <rect x="${x0+32}" y="${yT}" width="22" height="${Math.max(0,B-yT)}" class="ut-b2"/>`
+      +(d>0.5?`<rect x="${x0+32}" y="${yG}" width="22" height="${Math.max(0,yT-yG)}" class="ut-bn"/>`:d<-0.5?`<rect x="${x0+32}" y="${yT}" width="22" height="${Math.max(0,yG-yT)}" class="ut-bo"/>`:'')
+      +`<line x1="${x0+4}" x2="${x0+SL-4}" y1="${yG}" y2="${yG}" class="ut-mt"/>
+      <text x="${cx}" y="${Math.min(yM,yT)-7}" text-anchor="middle" class="ut-v">${Math.round(gp)}%</text></g>`;
+  });
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.style.minWidth=W+'px'; svg.style.maxWidth=Math.round(W*1.6)+'px';
+  svg.setAttribute('aria-label',`กราฟแท่งรายเดือนของ${K.lab} เทียบหน่วยบิลหลวงกับหน่วยผู้เช่า ${data.length} เดือน ตัวเลขทุกเดือนอยู่ในตารางรายเดือนด้านล่าง`);
+  svg.innerHTML=`${grid}${body}<text x="${L}" y="${T-18}" class="ut-a">หน่วย</text>`;
+  const pc=data.map(x=>({mi:x.mi,p:(x[K.M]-x[K.U])/x[K.M]*100})), lo=pc.reduce((a,b)=>b.p<a.p?b:a), hi=pc.reduce((a,b)=>b.p>a.p?b:a), over=pc.filter(q=>q.p>g).length;
+  $('utmInfo').textContent=`ส่วนต่างรายเดือนอยู่ระหว่าง ${utF1(lo.p)}% (${MABBR[lo.mi]}) ถึง ${utF1(hi.p)}% (${MABBR[hi.mi]}) · มากกว่าเป้า ${g}% ใน ${over} จาก ${data.length} เดือน · เลื่อนเป้าได้ที่ช่องด้านล่าง หรือลากกราฟด้านบน${n>6?' · ถ้ากราฟยาวเกินจอ ให้เลื่อนซ้าย-ขวา':''}`;
+}
 function utTile(k,v,s,hl){return `<div class="tile${hl?' hl':''}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;}
 function utDraw(){
   const M=UT.M, scL={all:'ทั้งปี',h1:'ม.ค.–มิ.ย.',h2:'ก.ค.–ธ.ค.'}[UT.scope];
@@ -2032,7 +2081,7 @@ function utDraw(){
     const need=d>0.5?`ผู้เช่าต้องใช้เพิ่มอีก ${utF0(d)} หน่วย (+${utF1(d/a.units*100)}% จากที่ใช้จริง)`:d<-0.5?`ผู้เช่าใช้เกินเป้าอยู่ ${utF0(-d)} หน่วย (ต้องใช้ลดลง ${utF1(-d/a.units*100)}%)`:'ผู้เช่าใช้ถึงเป้าแล้ว';
     tiles.push(utTile(`ส่วนต่าง${K.lab}จริง`,utF1(a.gapPct)+'%',`${utF0(a.gap)} หน่วย · ${cmp}`),utTile(`เป้า ${g}% · ผู้เช่าต้องใช้ (${K.lab})`,utF0(t)+' หน่วย',need));
   }
-  $('utTiles').innerHTML=tiles.join('');
+  $('utTiles').innerHTML=tiles.join(''); utMonthly(M);
   const notes=[];
   const fl=M.sc.filter(x=>x.flag).map(x=>MABBR[x.mi]); if(fl.length)notes.push(`${fl.join(' ')} เป็นเดือนที่ไฟล์ระบุว่าสมมติ ตัวเลขจึงเป็นประมาณการ`);
   if(M.E.n&&M.E.gap<0||M.W.n&&M.W.gap<0)notes.push('หน่วยผู้เช่ามากกว่าหน่วยบิลหลวง ควรตรวจตัวเลขในไฟล์');
@@ -2068,6 +2117,9 @@ function utSet(k,g,focus){UT.g[k]=utClamp(Math.round(g*10)/10); utDraw(); if(foc
     $('utNum'+k).addEventListener('change',e=>{const v=parseFloat(e.target.value); utSet(k,isNaN(v)?UT.g[k]:v);});
     $('utRes'+k).addEventListener('click',e=>{const b=e.target.closest('button[data-to]'); if(!b||!UT.M)return; utSet(k,b.dataset.to==='file'?Math.round(UT.M[k].gapPct):UT_REF);});
   }
+  $('utmSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-mk]'); if(!b)return; UT.mk=b.dataset.mk; if(UT.M)utDraw();});
+  $('utmNum').addEventListener('change',e=>{const v=parseFloat(e.target.value); utSet(UT.mk,isNaN(v)?UT.g[UT.mk]:v);});
+  $('utmRef').addEventListener('click',()=>{if(UT.M)utSet(UT.mk,UT_REF);});
   $('utYear').addEventListener('change',e=>{UT.Y=+e.target.value; renderUtil();});
   $('utScope').addEventListener('change',e=>{UT.scope=e.target.value; renderUtil();});
 })();
