@@ -379,6 +379,8 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
 <div class="muted" id="expInfo" aria-live="polite" hidden></div>
 <div class="note" id="syncNote" role="status" aria-live="polite" hidden><span id="syncTxt"></span>
   <span class="row" style="gap:8px;margin-top:6px"><button class="btn primary" id="btnNotePick" type="button" hidden>เลือกไฟล์บัญชีจาก Google Drive</button><button class="btn" id="btnNoteX" type="button">ปิดข้อความนี้</button></span></div>
+<div class="note" id="nameNote" role="status" aria-live="polite" hidden><span id="nameTxt"></span>
+  <span class="row" style="gap:8px;margin-top:6px"><button class="btn primary" id="btnNameUse" type="button">ใช้ชื่อตามไฟล์</button><button class="btn" id="btnNameSkip" type="button">ไม่ต้อง ใช้ชื่อเดิม</button></span></div>
 
 <section class="wiz v-issue" id="wiz">
   <div class="hero">
@@ -644,7 +646,8 @@ table.cmp td.diff{color:var(--bad);font-weight:700}
   <h2 style="font-size:20px">ตั้งค่าอาคารและผู้ออกใบเสร็จ</h2>
   <div class="muted">ตั้งค่าแยกรายอาคาร เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น อาคารที่เลขผู้เสียภาษีเดียวกันจะถูกรวมคำนวณภาษีด้วยกัน</div>
   <div class="form">
-    <label class="field" for="isBld">ชื่ออาคาร (ใช้เป็นชื่อโฟลเดอร์และในรายงานรวม)<input id="isBld" type="text"></label>
+    <label class="field" for="isBld">ชื่ออาคาร (ใช้ในรายงานรวม และเป็นชื่อโฟลเดอร์บน Google Drive)<input id="isBld" type="text"></label>
+    <div class="muted" id="isFolder" hidden></div>
     <label class="field" for="isNameTh">ชื่อผู้ออกใบเสร็จ (ไทย)<input id="isNameTh" type="text"></label>
     <label class="field" for="isNameEn">ชื่อ (อังกฤษ)<input id="isNameEn" type="text"></label>
     <label class="field" for="isAddrTh">ที่อยู่ (ไทย)<input id="isAddrTh" type="text"></label>
@@ -737,6 +740,7 @@ function parseWorkbook(wb){
   try{const ov=wb.Sheets['ภาพรวม']; if(ov){let txt=''; for(let r=0;r<4;r++)for(let c=0;c<16;c++){const x=ov[XLSX.utils.encode_cell({r,c})]; if(x&&typeof x.v==='string')txt+=' '+x.v;}
     const alt=MABBR.map(x=>x.replace(/\./g,'\\.')).join('|'), re=new RegExp('('+alt+')\\s*[–-]\\s*('+alt+')\\s*(25\\d\\d)\\s*=\\s*ตัวเลขสมมติ','g'); let mm;
     while((mm=re.exec(txt))){const a=MABBR.indexOf(mm[1]),b=MABBR.indexOf(mm[2]); months.forEach(m=>{if(m.year===+mm[3]&&m.mi>=a&&m.mi<=b)m.assumed=true;});}}}catch(e){}
+  try{const bt=ovTitle(wb); if(bt)months.forEach(m=>{m.bTitle=bt;});}catch(e){}
   return months;
 }
 function parseTaxPrefill(wb){
@@ -783,8 +787,8 @@ if(!Array.isArray(buildings)||!buildings.length){let old={};try{old=JSON.parse(l
 {const b1=buildings.find(b=>b.id==='b1'); if(b1){b1.issuer=b1.issuer||{}; if(!b1.issuer.nameTh)for(const k of ['nameTh','nameEn','addrTh','addrEn'])if(!b1.issuer[k])b1.issuer[k]=PRESET_ISSUER[k]; if(!b1.issuer.tax&&PRESET_TAX_ID)b1.issuer.tax=PRESET_TAX_ID;}}
 buildings.forEach(b=>{b.months=[];b.taxPrefill=null;b.info='';b.issuer={...DEFAULT_ISSUER,...b.issuer};b.prefix=b.prefix||'RM';});
 let cb=buildings[0], issuer=cb.issuer;
-function saveBuildings(){if(typeof gReady==='function'&&gReady())gRoot().then(r=>gPut(BLD_FILE,r,new Blob([JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,issuer:b.issuer,prefix:b.prefix,file:b.file||''})))]),'application/json')).catch(()=>{});
-  try{localStorage.setItem('rc-buildings',JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,issuer:b.issuer,prefix:b.prefix,file:b.file||''}))));}catch(e){}}
+function saveBuildings(){if(typeof gReady==='function'&&gReady())gRoot().then(r=>gPut(BLD_FILE,r,new Blob([JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,folder:b.folder||'',issuer:b.issuer,prefix:b.prefix,file:b.file||''})))]),'application/json')).catch(()=>{});
+  try{localStorage.setItem('rc-buildings',JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,folder:b.folder||'',issuer:b.issuer,prefix:b.prefix,file:b.file||''}))));}catch(e){}}
 const rk=e=>(e.bld||'')+'|'+e.no, bldName=id=>(buildings.find(b=>b.id===id)||{}).name||'', safeName=n=>String(n||'อาคาร').replace(/[\\/:*?"<>|]/g,'-').trim()||'อาคาร';
 let months=[],cur=null,receipts=[],selIdx=0,step=1;
 const STEP_NAMES=['เปิดไฟล์บัญชี','เลือกเดือน','ตรวจรายการ','ออกใบเสร็จ'];
@@ -796,6 +800,7 @@ function setMonths(ms,info){
   months=ms; cb.months=ms; cb.info=info; $('fileInfo').textContent=info;
   const sel=$('selMonth'); sel.innerHTML=ms.map((m,i)=>`<option value="${i}">${esc(m.name)}${m.draft&&!m.sample?' (สมมติ)':''}${drafts[cb.id+'|'+m.name]?' • งานค้าง':''}</option>`).join('');
   const pick=ms.findIndex(m=>m.rows.length); sel.value=String(Math.max(0,pick)); chooseMonth();
+  try{checkBldName();}catch(e){}
 }
 function chooseMonth(){
   cur=months[+$('selMonth').value]; if(!cur){receipts=[];render();return;}
@@ -958,7 +963,7 @@ function parseInto(b,buf,name){const wb=XLSX.read(buf,{type:'array'}),ms=parseWo
 async function saveFile(b,buf,name){
   const where=[];
   try{await idb('readwrite',st=>st.put({buf,name,at:Date.now()},'file:'+b.id));where.push('เบราว์เซอร์เครื่องนี้');}catch(e){}
-  if(gReady()){try{await gPut(BOOK_FILE,await gFolder(safeName(b.name),await gRoot()),new Blob([buf]),XLSX_MIME);where.push('Google Drive');}catch(e){}}
+  if(gReady()){try{await gPut(BOOK_FILE,await gFolder(bFolder(b),await gRoot()),new Blob([buf]),XLSX_MIME);where.push('Google Drive');}catch(e){}}
   b.info=`ไฟล์: ${name} · พบ ${b.months.length} เดือน · `+(where.length?`บันทึกไว้ใน${where.join(' และ ')}แล้ว เปิดครั้งหน้าไม่ต้องอัปโหลดใหม่`:'บันทึกไว้ไม่ได้ในเบราว์เซอร์นี้ ต้องอัปโหลดใหม่ครั้งหน้า');
   if(b===cb)$('fileInfo').textContent=b.info;
 }
@@ -971,7 +976,7 @@ async function syncDrive(){
   const root=await gRoot();
   try{const t=await gGetText(BLD_FILE,root); for(const rb of (t?JSON.parse(t):[])){const lb=buildings.find(b=>b.id===rb.id);
       if(!lb)buildings.push({...rb,issuer:{...DEFAULT_ISSUER,...rb.issuer},prefix:rb.prefix||'RM',months:[],taxPrefill:null,info:''});
-      else if(!lb.issuer.nameTh&&rb.issuer&&rb.issuer.nameTh){lb.issuer=Object.assign(lb.issuer,rb.issuer);lb.name=rb.name||lb.name;lb.prefix=rb.prefix||lb.prefix;}}}catch(e){}
+      else if(!lb.issuer.nameTh&&rb.issuer&&rb.issuer.nameTh){lb.issuer=Object.assign(lb.issuer,rb.issuer);lb.name=rb.name||lb.name;lb.folder=rb.folder||lb.folder;lb.prefix=rb.prefix||lb.prefix;}}}catch(e){}
   saveBuildings();
   const wasSample=!cb.months.length||!!cb.months[0].sample;
   const syncNotes=await syncBooks(root);
@@ -1025,7 +1030,7 @@ $('btnPdf').addEventListener('click',async()=>{
   $('btnPdf').disabled=true;
   try{
     const folder=list[0].folder, {files,combined}=await makePdfs(list,info), all=[...files,{name:`ใบเสร็จ ${folder} รวม ${list.length} ใบ.pdf`,blob:combined}], done=[];
-    const bn=safeName(cb.name);
+    const bn=bFolder(cb);
     if(gReady()){const fid=await gFolder(folder,await gFolder(bn,await gRoot()));
       for(let i=0;i<all.length;i++){info(`กำลังอัปโหลดขึ้น Google Drive ${i+1}/${all.length}`);await gPut(all[i].name,fid,all[i].blob,'application/pdf');}
       done.push(`Google Drive โฟลเดอร์ "${G_ROOT}/${bn}/${folder}"`);}
@@ -1042,10 +1047,10 @@ if(window.self!==window.top)$('printHint').hidden=false;
 
 /* ---------- ผู้ออกใบเสร็จ ---------- */
 const IS={nameTh:'isNameTh',nameEn:'isNameEn',addrTh:'isAddrTh',addrEn:'isAddrEn',tax:'isTax'};
-$('btnIssuer').addEventListener('click',()=>{for(const k in IS)$(IS[k]).value=issuer[k]||'';$('isBld').value=cb.name;$('isGcid').value=gcid();$('dlgDel').textContent='ลบอาคารนี้';$('dlgDel').disabled=buildings.length<2;$('dlg').showModal();});
+$('btnIssuer').addEventListener('click',()=>{for(const k in IS)$(IS[k]).value=issuer[k]||'';$('isBld').value=cb.name;nmDlgHint();$('isGcid').value=gcid();$('dlgDel').textContent='ลบอาคารนี้';$('dlgDel').disabled=buildings.length<2;$('dlg').showModal();});
 $('dlgCancel').addEventListener('click',()=>$('dlg').close());
 $('dlgSave').addEventListener('click',()=>{for(const k in IS)issuer[k]=$(IS[k]).value.trim();
-  cb.name=$('isBld').value.trim()||cb.name; saveBuildings();
+  cb.name=$('isBld').value.trim()||cb.name; saveBuildings(); try{checkBldName();}catch(e){}
   try{localStorage.setItem('rc-gcid',$('isGcid').value.trim());}catch(e){} $('dlg').close();fillBld();if(!cb.months.length)$('fileInfo').textContent=`ยังไม่ได้เปิดไฟล์บัญชีของอาคาร ${cb.name} เลือกไฟล์หรือลากมาวาง`;compute();render();refreshTabs();});
 $('dlgDel').addEventListener('click',()=>{if(buildings.length<2)return;
   if($('dlgDel').textContent!=='กดอีกครั้งเพื่อลบ'){$('dlgDel').textContent='กดอีกครั้งเพื่อลบ';return;}
@@ -1879,7 +1884,7 @@ async function msBuildPdf(b,M,all,prog){
 }
 /* ---------- เก็บไฟล์: ดาวน์โหลดเสมอ + Google Drive / โฟลเดอร์ในเครื่องถ้าเชื่อมไว้ ---------- */
 async function msSave(name,blob,b){
-  const done=[], fail=[], bn=safeName(b.name), SUB='สรุปรายเดือน';
+  const done=[], fail=[], bn=bFolder(b), SUB='สรุปรายเดือน';
   if(gReady()){try{const fid=await gFolder(SUB,await gFolder(bn,await gRoot())); await gPut(name,fid,blob,blob.type); done.push(`Google Drive "${G_ROOT}/${bn}/${SUB}"`);}catch(e){fail.push('Google Drive: '+(e&&e.message||e));}}
   if(dirHandle){try{const sub=await (await dirHandle.getDirectoryHandle(bn,{create:true})).getDirectoryHandle(SUB,{create:true}); const w=await (await sub.getFileHandle(name,{create:true})).createWritable(); await w.write(blob); await w.close(); done.push(`โฟลเดอร์ในเครื่อง "${dirHandle.name}/${bn}/${SUB}"`);}catch(e){fail.push('โฟลเดอร์ในเครื่อง: '+(e&&e.message||e));}}
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); done.push('ไฟล์ดาวน์โหลดของเครื่องนี้');
@@ -1924,7 +1929,7 @@ async function syncBooks(root){
   const notes=[];
   for(const b of buildings){
     try{
-      const fid=await gFolder(safeName(b.name),root); let local=null; try{local=await idb('readonly',st=>st.get('file:'+b.id));}catch(e){}
+      const fid=await gFolder(bFolder(b),root); let local=null; try{local=await idb('readonly',st=>st.get('file:'+b.id));}catch(e){}
       const meta=await gFindMeta(BOOK_FILE,fid);
       if(local&&local.srcId){notes.push(`${b.name}: ใช้ไฟล์ "${local.name}" ที่เลือกจาก Drive (ไม่เขียนทับไฟล์บน Drive)`); continue;}
       if(local){
@@ -1932,7 +1937,7 @@ async function syncBooks(root){
         if(same)continue;
         if(meta&&dm>(local.at||0)+60000){notes.push(`${b.name}: ไฟล์ "${BOOK_FILE}" บน Drive ใหม่กว่าไฟล์ในเครื่องนี้ จึงไม่ได้เขียนทับ กด "เลือกไฟล์บัญชีจาก Google Drive" เพื่อใช้ไฟล์บน Drive`); continue;}
         await gPut(BOOK_FILE,fid,new Blob([local.buf]),XLSX_MIME); continue;}
-      if(!meta){notes.push(`${b.name}: ยังไม่มีไฟล์บัญชีบน Drive (โฟลเดอร์ "${G_ROOT}/${safeName(b.name)}")`); continue;}
+      if(!meta){notes.push(`${b.name}: ยังไม่มีไฟล์บัญชีบน Drive (โฟลเดอร์ "${G_ROOT}/${bFolder(b)}")`); continue;}
       const n=await bookFromDrive(b,meta.id,BOOK_FILE,'',false); notes.push(`${b.name}: ดึง "${BOOK_FILE}" จาก Google Drive แล้ว พบ ${n} เดือน`);
     }catch(e){notes.push(`${b.name}: ดึงไฟล์บัญชีจาก Drive ไม่สำเร็จ (${e&&e.message||e})`);}
   }
@@ -2072,6 +2077,31 @@ function utSet(k,p,focus){UT.p[k]=utClamp(Math.round(p*10)/10); utDraw(); if(foc
   $('utScope').addEventListener('change',e=>{UT.scope=e.target.value; renderUtil();});
 })();
 
+/* ---------- ชื่ออาคารจากไฟล์บัญชี: เสนอให้ใช้ชื่อที่หัวชีต "ภาพรวม" ระบุ (โฟลเดอร์บน Drive ยังใช้ชื่อเดิม) ---------- */
+function ovTitle(wb){
+  const ov=wb.Sheets['ภาพรวม']; if(!ov)return '';
+  for(let r=0;r<3;r++)for(let c=0;c<6;c++){const x=ov[XLSX.utils.encode_cell({r,c})]; if(!x||typeof x.v!=='string'||!x.v.trim())continue;
+    const nm=x.v.split(/\s*[—–|]\s*|\s+-\s+/)[0].replace(/\s+/g,' ').trim();
+    return (nm.length>=2&&nm.length<=60&&!/รายงาน|สรุป|ประมาณการ|ภาษี|ภ\.ง\.ด|25\d\d/.test(nm))?nm:'';}
+  return '';
+}
+const nmKey=s=>String(s||'').toLowerCase().replace(/[\s._·\-]+/g,'');
+const bFolder=b=>safeName(b.folder||b.name);
+let nmSkip={}; try{nmSkip=JSON.parse(localStorage.getItem('rc-nameskip')||'{}')||{};}catch(e){}
+const fileBldName=b=>{const m=(b.months||[]).find(x=>x.bTitle); return m?m.bTitle:'';};
+function checkBldName(){
+  const el=$('nameNote'); if(!el)return;
+  const t=fileBldName(cb), same=!t||nmKey(t)===nmKey(cb.name)||nmSkip[cb.id]===t;
+  el.hidden=same; if(same)return;
+  $('nameTxt').textContent=`ไฟล์บัญชีระบุชื่ออาคารว่า "${t}" แต่ในระบบใช้ชื่อ "${cb.name}" ต้องการใช้ชื่อตามไฟล์ไหม ชื่อโฟลเดอร์บน Google Drive ยังเป็น "${bFolder(cb)}" ไฟล์เดิมจะไม่หาย`;
+  $('btnNameUse').textContent=`ใช้ชื่อ "${t}"`;
+}
+$('btnNameUse').addEventListener('click',()=>{const t=fileBldName(cb); if(!t)return;
+  if(!cb.folder)cb.folder=safeName(cb.name);
+  cb.name=t; saveBuildings(); fillBld(); $('nameNote').hidden=true; compute(); render(); refreshTabs();});
+$('btnNameSkip').addEventListener('click',()=>{nmSkip[cb.id]=fileBldName(cb); try{localStorage.setItem('rc-nameskip',JSON.stringify(nmSkip));}catch(e){} $('nameNote').hidden=true;});
+function nmDlgHint(){const el=$('isFolder'); if(!el)return; const f=cb.folder?safeName(cb.folder):''; el.hidden=!f||f===safeName(cb.name);
+  el.textContent=`โฟลเดอร์บน Google Drive ของอาคารนี้ยังใช้ชื่อเดิม "${f}" เพื่อให้ไฟล์เดิมอยู่ที่เดิม`;}
 /* ---------- ส่งออก Excel ---------- */
 $('btnExport').addEventListener('click',async()=>{
   const info=t=>{$('expInfo').hidden=false;$('expInfo').textContent=t;};
@@ -2199,7 +2229,7 @@ async function openDriveView(opt){
   if(!gReady()){try{await gLogin();}catch(e){$('gInfo').textContent='Google Drive: เข้าสู่ระบบไม่สำเร็จ ('+(e&&e.message||e)+')';return;}}
   await driveSyncOnce();
   $('dvMsg').hidden=true; $('dvHint').textContent=`กด "ใช้ไฟล์นี้" ที่ไฟล์ Excel (.xlsx) เพื่อดึงเข้าโปรแกรมเป็นไฟล์บัญชีของอาคาร ${cb.name} ไฟล์ที่เลือกจะไม่ถูกอัปโหลดทับไฟล์ "${BOOK_FILE}" บน Drive`;
-  try{const root=await gRoot(); dv.stack=[{id:root,name:G_ROOT}]; if(pick){const fid=await gFind(safeName(cb.name),root,true); if(fid)dv.stack.push({id:fid,name:safeName(cb.name)});}}catch(e){$('gInfo').textContent='Google Drive: เปิดโฟลเดอร์ไม่สำเร็จ ('+(e&&e.message||e)+')';return;}
+  try{const root=await gRoot(); dv.stack=[{id:root,name:G_ROOT}]; if(pick){const fid=await gFind(bFolder(cb),root,true); if(fid)dv.stack.push({id:fid,name:bFolder(cb)});}}catch(e){$('gInfo').textContent='Google Drive: เปิดโฟลเดอร์ไม่สำเร็จ ('+(e&&e.message||e)+')';return;}
   const u=G.user; $('dvAcct').textContent=u&&u.emailAddress?'บัญชี Google: '+u.emailAddress:'';
   if(!$('dlgDrive').open)$('dlgDrive').showModal(); await dvLoad();
 }
