@@ -736,10 +736,6 @@ function parseWorkbook(wb){
     let billE=0,billW=0,uE=0,uW=0; for(let r=hdr+1;r<hdr+130;r++){if(String(cell(r,2)??'').includes('ตัวเลขจากบิล')){billE=num(cell(r,5));billW=num(cell(r,9));uE=num(cell(r,4));uW=num(cell(r,8));break;}}
     months.push({name,mi:MONTHS.indexOf(m[1]),year:+m[2],rows,sheetTotal,draft:flag,billE,billW,uE,uW});
   }
-  /* ชีต "ภาพรวม" บอกว่าช่วงไหนเป็นตัวเลขสมมติ (เช่น "ก.ค.–ธ.ค. 2569 = ตัวเลขสมมติ") ใช้แสดงที่มาของยอดเท่านั้น ไม่ได้ปิดการออกใบเสร็จ */
-  try{const ov=wb.Sheets['ภาพรวม']; if(ov){let txt=''; for(let r=0;r<4;r++)for(let c=0;c<16;c++){const x=ov[XLSX.utils.encode_cell({r,c})]; if(x&&typeof x.v==='string')txt+=' '+x.v;}
-    const alt=MABBR.map(x=>x.replace(/\./g,'\\.')).join('|'), re=new RegExp('('+alt+')\\s*[–-]\\s*('+alt+')\\s*(25\\d\\d)\\s*=\\s*ตัวเลขสมมติ','g'); let mm;
-    while((mm=re.exec(txt))){const a=MABBR.indexOf(mm[1]),b=MABBR.indexOf(mm[2]); months.forEach(m=>{if(m.year===+mm[3]&&m.mi>=a&&m.mi<=b)m.assumed=true;});}}}catch(e){}
   try{const bt=ovTitle(wb); if(bt)months.forEach(m=>{m.bTitle=bt;});}catch(e){}
   return months;
 }
@@ -1172,7 +1168,7 @@ function taxLoad0(Y){const G=taxGroup(), taxPrefill=taxMerged(); taxKey='rc-tax-
   else{taxIn={...TAX_DEF};taxFrom='ค่าเริ่มต้น (ยังไม่ได้กรอก)';}}
 function progTax(n){const B=[[150000,0],[300000,.05],[500000,.10],[750000,.15],[1000000,.20],[2000000,.25],[5000000,.30],[Infinity,.35]];let t=0,p=0;for(const[u,r]of B){if(n>p)t+=(Math.min(n,u)-p)*r;p=u;}return t;}
 function calcTax(Y){
-  const ms=[]; for(const m of taxGroup().blds.flatMap(b=>b.months.filter(x=>x.year===Y))){let g=ms.find(x=>x.mi===m.mi);if(!g){g={mi:m.mi,name:MONTHS[m.mi]+' '+Y,sheetTotal:0,billE:0,billW:0,draft:false,assumed:false};ms.push(g);}g.sheetTotal+=m.sheetTotal||0;g.billE+=m.billE||0;g.billW+=m.billW||0;g.draft=g.draft||m.draft;g.assumed=g.assumed||!!m.assumed;}
+  const ms=[]; for(const m of taxGroup().blds.flatMap(b=>b.months.filter(x=>x.year===Y))){let g=ms.find(x=>x.mi===m.mi);if(!g){g={mi:m.mi,name:MONTHS[m.mi]+' '+Y,sheetTotal:0,billE:0,billW:0,draft:false};ms.push(g);}g.sheetTotal+=m.sheetTotal||0;g.billE+=m.billE||0;g.billW+=m.billW||0;g.draft=g.draft||m.draft;}
   if(window.UT_ADJ)for(const g of ms)g.sheetTotal+=window.UT_ADJ[g.mi]||0;
   const a=taxIn, v=k=>+a[k]||0, sum=(f,h)=>ms.filter(m=>h==null||(h?m.mi<6:m.mi>=6)).reduce((s,m)=>s+f(m),0);
   const inc=m=>m.sheetTotal||0, bill=m=>m.billE+m.billW, sysInc1=sum(inc,true), sysInc2=sum(inc,false), sysIncY=sum(inc), billH1=sum(bill,true), billH2=sum(bill,false), billY=sum(bill);
@@ -1205,8 +1201,7 @@ function renderTax(){
   sel.innerHTML=years.map(y=>`<option>${y}</option>`).join(''); sel.value=String(years.includes(keep)?keep:(cur?cur.year:years[0])); const Y=+sel.value;
   if(taxY!==Y||!taxFrom){taxLoad(Y);taxY=Y;}
   const r=calcTax(Y), f0=n=>Math.round(n).toLocaleString('en-US'), nm=['เหมา 30%','หักตามจริง'], b=r.sel90;
-  const drafts=r.ms.filter(m=>m.draft), miss=12-r.ms.length, notes=[]; const asm=r.ms.filter(m=>m.assumed&&!m.draft);
-  if(asm.length)notes.push(`ชีต "ภาพรวม" ของไฟล์ระบุว่า ${asm.map(m=>MABBR[m.mi]).join(' ')} เป็นตัวเลขสมมติ ยอดรายรับของเดือนเหล่านี้จึงเป็นประมาณการ ถ้าได้ยอดจริงแล้วให้แก้ในไฟล์บัญชี`);
+  const drafts=r.ms.filter(m=>m.draft), miss=12-r.ms.length, notes=[];
   if(drafts.length)notes.push(`${drafts.length} เดือนเป็นชีตตัวเลขสมมติ (${drafts.map(m=>MABBR[m.mi]).join(' ')}) ภาษีทั้งปีจึงเป็นประมาณการ จนกว่าจะกรอกยอดจริงครบ`);
   if(r.same)notes.push('ก.ค.–ธ.ค. ยังไม่มีข้อมูลจริง ระบบประมาณว่าเท่ากับ ม.ค.–มิ.ย. ภาษีทั้งปีจึงเป็นประมาณการ');
   else if(miss>0)notes.push(`ไฟล์มีข้อมูลปี ${Y} เพียง ${r.ms.length} เดือน ยอดทั้งปียังไม่ครบ`+(r.hasH2?'':' (ถ้าต้องการประมาณทั้งปี ตั้ง "ก.ค.–ธ.ค. ประมาณว่าเท่ากับ ม.ค.–มิ.ย." เป็น 1 ในช่องค่าที่ใช้คำนวณ)'));
@@ -1980,7 +1975,7 @@ function utMonth(m){
   const eU=s('eU'), TE=s('eA')+s('sA'), wU=s('wU'), TW=s('wA')+s('pA'); let rE=0,rW=0;
   if(m.billE>0&&eU>0)rE=m.uE>0?m.billE/m.uE:s('eA')/eU;
   if(m.billW>0&&wU>0)rW=m.uW>0?m.billW/m.uW:s('wA')/wU;
-  return {mi:m.mi,name:m.name,flag:m.draft||m.assumed,eU,TE,rE,billE:m.billE||0,uE:m.uE||0,okE:rE>0,wU,TW,rW,billW:m.billW||0,uW:m.uW||0,okW:rW>0};
+  return {mi:m.mi,name:m.name,flag:m.draft,eU,TE,rE,billE:m.billE||0,uE:m.uE||0,okE:rE>0,wU,TW,rW,billW:m.billW||0,uW:m.uW||0,okW:rW>0};
 }
 function utAgg(ms,k){
   const K=UT_K[k], L=ms.filter(x=>x[K.ok]), sum=f=>L.reduce((t,x)=>t+f(x),0);
