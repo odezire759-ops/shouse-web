@@ -207,6 +207,18 @@ dialog.ms{width:min(1260px,calc(100% - 24px));max-height:94vh;max-height:94dvh;o
 .adbtn{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;margin-top:4px;padding:2px 8px;border:2px solid var(--accent);border-radius:var(--hand);background:var(--panel);color:var(--ink);font:600 14px var(--display);cursor:pointer}
 .tag.adj{color:var(--accent);text-decoration:none}
 @media (max-width:600px){.adbtn .adt{display:none}}
+/* แก้ไขทุกห้อง */
+.btn.on{background:var(--accent);color:var(--panel)}
+.bedit{white-space:normal;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.beg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.beg .bet{font:700 15px var(--display);min-width:2em}
+.beg .bex{font-size:14px;color:var(--muted)}
+.beg input{min-height:40px;font-size:16px;padding:4px 8px;border:2px solid var(--accent);border-radius:10px;background:var(--panel);color:var(--ink);font-family:inherit;box-sizing:border-box;max-width:100%}
+.beg .beo{font-size:16px}
+.bef2{font-size:14px;line-height:1.5}
+.berev{border:2px solid var(--accent);border-radius:var(--hand);background:var(--panel);color:var(--ink);font:600 14px var(--display);padding:2px 10px;min-height:34px;cursor:pointer}
+table.list.bulk tbody tr{cursor:default}
+table.list.bulk td{vertical-align:top}
 #dlgFil{width:min(720px,calc(100% - 32px));max-height:92vh;max-height:92dvh;overflow:auto}
 #dlgFil .form{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))} #dlgFil .field input.miss{border-color:var(--bad)}
 .fdck{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:15px} .fdck li{display:flex;gap:8px} .fdck li span{flex:none;width:20px;font-weight:700} .fdck li.ok span{color:var(--ok)} .fdck li.bad span{color:var(--bad)} .fdck li.bad{color:var(--bad)}
@@ -838,6 +850,7 @@ function saveBuildings(){if(typeof gReady==='function'&&gReady())gRoot().then(r=
   try{localStorage.setItem('rc-buildings',JSON.stringify(buildings.map(b=>({id:b.id,name:b.name,folder:b.folder||'',issuer:b.issuer,prefix:b.prefix,file:b.file||''}))));}catch(e){}}
 const rk=e=>(e.bld||'')+'|'+e.no, bldName=id=>(buildings.find(b=>b.id===id)||{}).name||'', safeName=n=>String(n||'อาคาร').replace(/[\\/:*?"<>|]/g,'-').trim()||'อาคาร';
 let months=[],cur=null,receipts=[],selIdx=0,step=1;
+var BE={on:false,msg:''};
 const STEP_NAMES=['เปิดไฟล์บัญชี','เลือกเดือน','ตรวจรายการ','ออกใบเสร็จ'];
 let register=[]; try{register=JSON.parse(localStorage.getItem('rc-register')||'[]');}catch(e){}
 register.forEach(e=>{if(!e.bld)e.bld=buildings[0].id;});
@@ -943,6 +956,7 @@ function receiptHTML(r,copy,editable){
 }
 
 function render(){
+  const bfk=beKey();
   $('monthTitle').textContent=cur?`${cur.name} · ${receipts.length} ใบ`:`ยังไม่ได้เปิดไฟล์บัญชีของอาคาร ${cb.name}`;
   const sum=receipts.reduce((s,r)=>s+r.sum,0), bad=receipts.filter(r=>!r.ok).length;
   const nos=receipts.map(r=>r.no), dup=nos.length-new Set(nos).size;
@@ -959,6 +973,7 @@ function render(){
     const RM=regMap(), done=receipts.filter(r=>RM.has(rk(r))).length, diff=receipts.filter(r=>{const o=RM.get(rk(r));return o&&Math.abs(o.sum-r.sum)>0.005;}).length;
     if(done)pills.push(`<span class="pill">เคยบันทึกในทะเบียนแล้ว ${done} ใบ</span>`);
     pills.push(`<button type="button" class="btn" data-ms="1">ดูสรุปเดือนนี้ (ส่งออก Excel / PDF)</button>`);
+    pills.push(beBar());
     if(diff)pills.push(`<span class="pill bad">เลขที่ซ้ำกับทะเบียนแต่ยอดต่างกัน ${diff} ใบ</span>`);
   }
   $('checks').innerHTML=pills.join('');
@@ -967,9 +982,10 @@ function render(){
     const tag=x.status?`<span class="tag${/เข้า|ใหม่/.test(x.status)?' in':''}">${esc(x.status)}</span>`:'', diff=r.ok?'':' ชีต '+fmt(x.total);
     return `<tr data-i="${i}" class="${i===selIdx?'sel':''} ${r.ok?'':'err'}">
     <td class="c"><label class="ck"><input type="checkbox" data-on="${i}" ${r.on?'checked':''} aria-label="ออกใบเสร็จห้อง ${esc(x.room)}"></label></td>
-    <td><span class="room f${esc(String(x.room).charAt(0))}">${esc(x.room)}</span>${cur&&!cur.sample?`<button type="button" class="adbtn" data-adj="${i}" aria-label="แก้หน่วยและเรท ห้อง ${esc(x.room)}" title="แก้หน่วยไฟ-น้ำและเรทของห้องนี้">✎<span class="adt">แก้ไข</span></button>`:''}</td>
-    <td><strong>${esc(x.name)}</strong><span class="sub">${parts.join(' · ')||'ไม่มียอด'}</span><span class="sub">${esc(r.no)}<span class="mt">${tag||diff?' · ':''}${tag}${diff}</span></span></td>
+    <td><span class="room f${esc(String(x.room).charAt(0))}">${esc(x.room)}</span>${cur&&!cur.sample&&!beActive()?`<button type="button" class="adbtn" data-adj="${i}" aria-label="แก้หน่วยและเรท ห้อง ${esc(x.room)}" title="แก้หน่วยไฟ-น้ำและเรทของห้องนี้">✎<span class="adt">แก้ไข</span></button>`:''}</td>
+    <td><strong>${esc(x.name)}</strong><span class="sub">${parts.join(' · ')||'ไม่มียอด'}</span><span class="sub">${esc(r.no)}<span class="mt">${tag||diff?' · ':''}${tag}${diff}</span></span>${beCell(r,i)}</td>
     <td class="nt">${tag}${diff}</td><td class="n"><b>${fmt(r.sum)}</b></td></tr>`;}).join('');
+  $('list').classList.toggle('bulk',beActive()); beRestore(bfk);
   const on=receipts.filter(r=>r.on);
   $('selInfo').innerHTML=`เลือก ${on.length} ใบ · รวม <span class="mark">${fmt(on.reduce((s,r)=>s+r.sum,0))}</span> บาท`;
   $('listCount').textContent=`รวม ${receipts.length} ใบ`; $('listSum').textContent=fmt(sum);
@@ -983,6 +999,7 @@ window.addEventListener('resize',fitPreview);
 
 /* ---------- เหตุการณ์ ---------- */
 $('list').addEventListener('click',e=>{
+  if(e.target.closest('.bedit'))return;
   const ab=e.target.closest('button[data-adj]'); if(ab){selIdx=+ab.dataset.adj; render(); adjOpen(selIdx); return;}
   const cb=e.target.closest('input[data-on]'); if(cb){receipts[+cb.dataset.on].on=cb.checked;render();saveDraft();return;}
   if(e.target.closest('label.ck'))return;
@@ -2287,6 +2304,91 @@ function adjStep(d){adjCommit(); const n=receipts.length; if(!n)return; AD.i=(AD
   $('adBtnRev').addEventListener('click',()=>{const r=receipts[AD.i]; if(!r)return; AD.dirty=false; adjSet(r.x,{eU:null,wU:null,rE:null,rW:null}); adjFill(); $('adSave').textContent='คืนค่าตามไฟล์แล้ว (บันทึกแล้ว)';});
   $('adBtnOk').addEventListener('click',()=>{adjCommit(); D.close();});
 })();
+/* ---------- แก้ไขทุกห้องพร้อมกัน: ปุ่มเดียวแล้วทุกแถวในขั้นตรวจรายการเป็นช่องกรอกหน่วย-เรท ใช้ตรรกะเดียวกับหน้าต่างแก้รายห้อง (adjSet) ---------- */
+const beActive=()=>!!(BE.on&&cur&&!cur.sample);
+const beNow=()=>new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+function beBar(){
+  if(!cur||cur.sample)return '';
+  let h=`<button type="button" class="btn${BE.on?' on':''}" data-be-toggle="1" aria-pressed="${BE.on?'true':'false'}">${BE.on?'✓ เสร็จสิ้นการแก้ไข':'✎ แก้ไขทุกห้อง'}</button>`;
+  if(BE.on)h+=`<span class="pill" id="beMsg" role="status" aria-live="polite">${esc(BE.msg||'พิมพ์ในช่องได้เลย ระบบบันทึกให้เองเมื่อออกจากช่อง (Enter ลงห้องถัดไป) · ไฟล์ Excel ไม่เปลี่ยน')}</span>`;
+  return h;
+}
+/* ช่องกรอกในแถวของห้อง i */
+function beCell(r,i){
+  if(!beActive())return '';
+  const x=r.x, c=adjCalc(x,cur,adjEntry(cb,cur,x)||{}), o=adjBase(x), room=esc(x.room);
+  const inp=(k,val,lab,w)=>`<input type="number" inputmode="decimal" min="0" step="any" data-be="${k}" data-bi="${i}" value="${esc(val)}" aria-label="${lab} ห้อง ${room}" style="width:${w}px">`;
+  const line=(t,kU,kR,U,rt,A,tag)=>`<div class="beg"><span class="bet">${t}</span>${inp(kU,U?String(U):'',t==='ไฟ'?'หน่วยไฟ':'หน่วยน้ำ',92)}<span class="bex">หน่วย ×</span>${inp(kR,adjRt(rt),t==='ไฟ'?'เรทค่าไฟ':'เรทค่าน้ำ',84)}<span class="bex">บาท =</span><b class="beo" data-beo="${tag}">${fmt(A)}</b></div>`;
+  let extra='';
+  if(x.adj){
+    const f=(U,A,rt)=>U>0?`${fmt0(U)}×${adjRt(rt)}`:'ไม่มีหน่วย';
+    extra=`<div class="bef2"><span class="muted">ตามไฟล์ ไฟ ${f(o.eU,o.eA,c.R.rE)} · น้ำ ${f(o.wU,o.wA,c.R.rW)} · รวม ${fmt(o.total)} (ต่าง ${c.total-o.total>=0?'+':'−'}${fmt(Math.abs(c.total-o.total))})</span> <button type="button" class="berev" data-be-rev="${i}" aria-label="คืนค่าตามไฟล์ ห้อง ${room}">↺ คืนค่า</button></div>`;
+  }
+  return `<div class="bedit">${line('ไฟ','eU','rE',c.eU,c.rE,c.eA,'e')}${line('น้ำ','wU','rW',c.wU,c.rW,c.wA,'w')}${extra}</div>`;
+}
+/* วาดตารางใหม่แล้วโฟกัสอยู่ที่ช่องเดิม (ไม่ให้โฟกัสหลุดตอนบันทึก) */
+function beKey(){
+  const el=document.activeElement;
+  if(!beActive()||!el||!el.matches||!el.matches('#list .bedit input'))return null;
+  return {i:el.dataset.bi,k:el.dataset.be,v:el.value,dirty:el.value!==el.defaultValue};
+}
+function beRestore(f){
+  if(!f)return; const el=document.querySelector(`#list .bedit input[data-bi="${f.i}"][data-be="${f.k}"]`); if(!el)return;
+  el.focus({preventScroll:true}); if(f.dirty){el.value=f.v;}else if(el.select)el.select();
+}
+/* ค่าที่พิมพ์ในแถว → ค่าที่แก้จริง (ตัดช่องที่เท่าไฟล์ออก เหมือน adjSet) · bad = มีช่องติดลบหรืออ่านไม่ได้ */
+function beRead(tr,x){
+  const o=adjBase(x), R=adjRates(x,cur), a={}; let bad=false;
+  const rd=(k,empty)=>{const v=tr.querySelector(`input[data-be="${k}"]`).value.trim(); if(v==='')return empty; const n=parseFloat(v); if(!(isFinite(n)&&n>=0)){bad=true;return null;} return n;};
+  const eU=rd('eU',0), wU=rd('wU',0), rE=rd('rE',null), rW=rd('rW',null);
+  if(eU!=null&&Math.abs(eU-o.eU)>1e-9)a.eU=eU; if(wU!=null&&Math.abs(wU-o.wU)>1e-9)a.wU=wU;
+  if(rE!=null&&Math.abs(rE-R.rE)>6e-5)a.rE=rE; if(rW!=null&&Math.abs(rW-R.rW)>6e-5)a.rW=rW;
+  return {a,bad};
+}
+function beLive(el){
+  const tr=el.closest('tr'), r=receipts[+el.dataset.bi]; if(!tr||!r)return;
+  const {a,bad}=beRead(tr,r.x), c=adjCalc(r.x,cur,a);
+  tr.querySelector('[data-beo="e"]').textContent=fmt(c.eA); tr.querySelector('[data-beo="w"]').textContent=fmt(c.wA);
+  const tot=tr.querySelector('td.n b'); if(tot)tot.textContent=fmt(c.total);
+  const m=$('beMsg'); if(m&&bad)m.textContent='ตัวเลขต้องไม่ติดลบ ช่องที่กรอกไม่ถูกต้องจะไม่ถูกบันทึก';
+}
+/* บันทึกค่าของช่องที่เพิ่งแก้ (เลื่อนไปหลังโฟกัสย้ายเสร็จ เพื่อไม่ให้ตารางที่วาดใหม่ทำโฟกัสหลุด) */
+function beCommit(x,k,raw){
+  if(!beActive()||!cur.rows.includes(x))return;
+  let val=raw===''?((k==='eU'||k==='wU')?0:null):parseFloat(raw);
+  if(val!==null&&!(isFinite(val)&&val>=0)){BE.msg='ตัวเลขต้องไม่ติดลบ ค่าที่กรอกไม่ถูกต้องไม่ได้บันทึก คืนเป็นค่าเดิมแล้ว'; render(); return;}
+  BE.msg=`บันทึกแล้ว ${beNow()} · ห้อง ${x.room} · ในเบราว์เซอร์นี้${gReady()?' และ Google Drive':' (ยังไม่ได้เข้าสู่ระบบ Google จึงยังไม่ขึ้น Drive)'} · ไฟล์ Excel ไม่เปลี่ยน`;
+  adjSet(x,{[k]:val});
+}
+(function beInit(){
+  $('checks').addEventListener('click',e=>{
+    if(e.target.closest('[data-be-toggle]')){BE.on=!BE.on; BE.msg=''; render();}
+  });
+  const L=$('list');
+  L.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.bedit input'))beLive(e.target);});
+  L.addEventListener('change',e=>{
+    const el=e.target; if(!el.matches||!el.matches('.bedit input'))return;
+    const r=receipts[+el.dataset.bi]; if(!r)return; const x=r.x, k=el.dataset.be, raw=el.value.trim();
+    setTimeout(()=>beCommit(x,k,raw),0);
+  });
+  L.addEventListener('keydown',e=>{
+    const el=e.target; if(e.key!=='Enter'||!el.matches||!el.matches('.bedit input'))return;
+    e.preventDefault();
+    const nx=document.querySelector(`#list .bedit input[data-bi="${+el.dataset.bi+1}"][data-be="${el.dataset.be}"]`);
+    if(nx)nx.focus(); else el.blur();
+  });
+  L.addEventListener('focusin',e=>{
+    const el=e.target; if(!el.matches||!el.matches('.bedit input'))return;
+    const i=+el.dataset.bi; if(el.select)el.select();
+    if(i!==selIdx){selIdx=i; L.querySelectorAll('tbody tr.sel').forEach(t=>t.classList.remove('sel')); el.closest('tr').classList.add('sel'); renderPreview(); fitPreview();}
+  });
+  L.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-be-rev]'); if(!b)return;
+    const r=receipts[+b.dataset.beRev]; if(!r)return;
+    BE.msg=`คืนค่าตามไฟล์แล้ว (บันทึกแล้ว ${beNow()}) · ห้อง ${r.x.room}`;
+    adjSet(r.x,{eU:null,wU:null,rE:null,rW:null});
+  });
+})();
 /* ---------- ส่งออก Excel ---------- */
 $('btnExport').addEventListener('click',async()=>{
   const info=t=>{$('expInfo').hidden=false;$('expInfo').textContent=t;};
@@ -2511,7 +2613,7 @@ function updateWiz(){
   $('btnPrevR').disabled=$('btnNextR').disabled=ix.length<2;
 }
 function goStep(n,user){
-  n=Math.max(1,Math.min(4,n)); while(n>1&&!canStep(n))n--; step=n;
+  n=Math.max(1,Math.min(4,n)); while(n>1&&!canStep(n))n--; step=n; if(n!==3)BE.on=false;
   if(n===4&&!(receipts[selIdx]&&receipts[selIdx].on))selIdx=Math.max(0,receipts.findIndex(r=>r.on));
   document.querySelectorAll('#wiz .pane').forEach(p=>p.hidden=+p.dataset.step!==n);
   render();
