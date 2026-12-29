@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+__META__
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Full-bleed 360 picture. Title card top-left, language switch top-right, a scrolling rail of viewpoints at the bottom.
+   Walking buttons float in the picture. The overview is the whole room, cut open, turned by dragging. */
+:root{
+  --bg:#E8EEF6; --bg2:#F6F9FC; --ink:#0F2B5B; --muted:#4F5F7A;
+  --panel:rgba(255,255,255,.93); --line:rgba(15,43,91,.15);
+  --accent:#0F2B5B; --accent-ink:#FFFFFF; --chip:#FFFFFF; --brand:#E06F1F; --brand-ink:#B8540F;
+  --shadow:0 6px 24px rgba(12,30,62,.16);
+  --font-display:'Prompt','IBM Plex Sans Thai',system-ui,sans-serif;
+  --font-body:'IBM Plex Sans Thai',system-ui,sans-serif;
+}
+:root:lang(zh){--font-display:'Prompt','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif; --font-body:'IBM Plex Sans Thai','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif}
+:root:lang(ja){--font-display:'Prompt','Hiragino Sans','Noto Sans JP','Yu Gothic',Meiryo,system-ui,sans-serif; --font-body:'IBM Plex Sans Thai','Hiragino Sans','Noto Sans JP','Yu Gothic',Meiryo,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0B1730; --bg2:#152545; --ink:#E8EEF8; --muted:#A9B8D2;
+    --panel:rgba(15,28,54,.9); --line:rgba(232,238,248,.18);
+    --accent:#F3A262; --accent-ink:#2A1503; --chip:#16264A; --brand:#F3A262; --brand-ink:#F3A262;
+    --shadow:0 6px 24px rgba(0,0,0,.45); color-scheme:dark;
+  }
+}
+:lang(ja){word-break:auto-phrase}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:14px/1.45 var(--font-body);
+  box-sizing:border-box; overflow:hidden;
+  padding-block:12px max(12px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-text-size-adjust:100%;
+}
+html,body,button,.ui *{touch-action:none}
+.rail,.rail *{touch-action:pan-x}
+.info,.info *{touch-action:pan-y}
+button{font-family:inherit; -webkit-tap-highlight-color:transparent}
+#stage{position:fixed; inset:0; z-index:0; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; background:var(--bg) repeat-x; outline:none}
+#stage.drag{cursor:grabbing}
+#cv{display:block; width:100%; height:100%; visibility:hidden}
+#cv.on{visibility:visible}
+#plan{background:radial-gradient(circle at 50% 46%,var(--bg2),var(--bg) 72%); position:absolute; inset:0; display:block; width:100%; height:100%; opacity:0; visibility:hidden; transition:opacity .3s, visibility 0s .3s}
+.over #plan{opacity:1; visibility:visible; transition:opacity .3s}
+.tags{position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden}
+#ptags{display:none}
+.over ~ #tags{opacity:0}
+.over ~ #tags .tag{pointer-events:none}
+.over ~ #ptags{display:block}
+#ptags .tag{visibility:visible}
+.fly ~ #ptags{display:none}
+@media (max-width:599px){                                     /* phones: small names so the room stays visible; the tap area stays 44 px */
+  #ptags .tag{min-height:28px; gap:5px; padding:0 10px 0 8px; font-size:12px; box-shadow:0 1px 5px rgba(10,30,36,.22)}
+  #ptags .tag::before{width:7px; height:7px}
+  #ptags .tag::after{content:""; position:absolute; inset:-8px -3px}
+}
+.tag{
+  position:absolute; left:0; top:0; pointer-events:auto; cursor:pointer;
+  display:inline-flex; align-items:center; gap:7px; min-height:40px;
+  background:var(--panel); color:var(--ink); border:1px solid var(--line);
+  border-radius:999px; padding:0 15px 0 12px;
+  font:500 14px/1 var(--font-display); white-space:nowrap;
+  box-shadow:var(--shadow); visibility:hidden; will-change:transform;
+}
+.tag:active{filter:brightness(.92)}
+.tag::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--brand)}
+:is(.tag,.chip,.lang button,.pick,.more):focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+#stage:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
+
+.ui{position:relative; z-index:2; height:100%; display:flex; flex-direction:column; justify-content:space-between; pointer-events:none; min-width:0}
+.ui > *{min-width:0}
+.top{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+.card{pointer-events:auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow)}
+.title{padding:10px 14px 11px; max-width:min(380px,66vw)}
+.eyebrow{font:600 11px/1 var(--font-display); letter-spacing:.16em; text-transform:uppercase; color:var(--brand-ink); display:flex; align-items:center; gap:7px}
+.logo{display:inline-grid; place-items:center; width:20px; height:20px; border-radius:6px; background:var(--brand); color:#fff; font:600 13px/1 var(--font-display); letter-spacing:0}
+@media (prefers-color-scheme:dark){.logo{color:#2A1503}}
+h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
+.meta{margin:6px 0 0; font-size:13px; white-space:pre-line}
+.note{margin:5px 0 0; font-size:12px; line-height:1.4; color:var(--muted); text-wrap:pretty}
+.pick{display:block; width:100%; min-height:38px; margin:9px 0 0; padding:0 10px; border:1px solid var(--line); border-radius:10px; background:var(--chip); color:var(--ink); font:500 14px/1.2 var(--font-display); touch-action:auto}
+.pick[hidden]{display:none}
+.lang{display:flex; padding:3px; gap:2px; border-radius:999px; flex:none}
+.lang button{font:600 12px/1 var(--font-display); letter-spacing:.04em; color:var(--muted); background:transparent; border:0; border-radius:999px; padding:8px 11px; min-width:40px; min-height:36px; cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+@media (max-width:599px){.lang{display:grid; grid-template-columns:1fr 1fr; border-radius:18px} .lang button{padding:7px 6px; min-width:50px; min-height:34px} .title{max-width:none; flex:0 1 auto}}
+
+.bottom{display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0}
+.hint{pointer-events:none; background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:13px; text-align:center; max-width:100%; box-sizing:border-box; box-shadow:var(--shadow); transition:opacity .4s; text-wrap:balance}
+.hint[data-show="0"]{opacity:0}
+.hint[data-err="1"]{pointer-events:auto; cursor:pointer; text-decoration:underline}
+.rail{pointer-events:auto; display:flex; gap:8px; max-width:100%; box-sizing:border-box; overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none; justify-content:safe center; -webkit-overflow-scrolling:touch}
+.rail::-webkit-scrollbar{display:none}
+.chip{flex:none; min-height:40px; padding:0 15px; cursor:pointer; font:500 13px/1 var(--font-display); color:var(--ink); background:var(--chip); border:1px solid var(--line); border-radius:999px; box-shadow:0 1px 3px rgba(10,30,36,.2)}
+.chip[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+.chip.off{display:none}
+@media (prefers-reduced-motion:reduce){.hint{transition:none}}
+/* LINE chat only: room details start collapsed so the card does not cover the picture (the script below sets data-open) */
+.more{display:none}
+.title[data-open]{cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none}
+.title[data-open="0"] .eyebrow,.title[data-open="0"] .meta,.title[data-open="0"] .note{display:none}
+.title[data-open="0"] h1{margin:0; font-size:17px}
+.title[data-open] .more{display:flex; align-items:center; gap:8px; margin:8px 0 0; padding:2px 0; border:0; background:none; color:var(--accent); font:600 13px/1.3 var(--font-display); cursor:pointer}
+.title[data-open="0"] .more{margin-top:3px}
+.mchev{flex:none; width:6px; height:6px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg)}
+.title[data-open="1"] .mchev{transform:translateY(1px) rotate(-135deg)}
+@media (max-width:345px){.title{padding:8px 11px 9px} h1{font-size:18px}}
+@media (max-width:599px) and (max-height:640px){.title h1{font-size:16px} .title .note{font-size:11px}}
+@media (max-height:460px){.eyebrow,.note{display:none} .tag{padding:4px 11px; min-height:0; font-size:13px} h1{margin:0; font-size:17px} .bottom{gap:6px}}
+</style>
+</head>
+<body>
+
+<div id="stage" tabindex="0" role="application"><canvas id="cv" aria-hidden="true"></canvas><canvas id="plan" aria-hidden="true"></canvas></div>
+<div class="tags" id="tags"></div>
+<div class="tags" id="ptags"></div>
+<div class="ui">
+  <div class="top">
+    <div class="card title" id="roomcard">
+      <div class="eyebrow"><span class="logo" aria-hidden="true">S</span>S.HOUSE</div>
+      <h1 id="ttl"></h1>
+      <p class="meta" id="meta"></p>
+      <p class="note" id="note"></p>
+      <select class="pick" id="pick" hidden></select>
+      <button class="more" id="more" type="button" aria-expanded="false" aria-controls="meta note"><span id="moretxt">ดูรายละเอียดห้อง</span><span class="mchev" aria-hidden="true"></span></button>
+    </div>
+    <div class="card lang" role="group" aria-label="Language" id="lang">
+      <button data-l="th" type="button" lang="th" aria-label="ภาษาไทย">TH</button>
+      <button data-l="en" type="button" lang="en" aria-label="English">EN</button>
+      <button data-l="zh" type="button" lang="zh-CN">中文</button>
+      <button data-l="ja" type="button" lang="ja">日本語</button>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="hint" id="hint" role="status" data-show="0"></div>
+    <div class="rail" id="rail" role="group"></div>
+  </div>
+</div>
+
+<script>
+/* LINE chat and very small phones: the room details card starts closed, tap to open. Everywhere else the card stays open. */
+(function(){
+  var from = (document.referrer.split('/')[2] || '').replace(/^www\./,'');
+  var small = matchMedia('(max-width:599px) and (max-height:640px)').matches;
+  if(!small && (window.self !== window.top || !/\bLine\//i.test(navigator.userAgent) || from === location.host.replace(/^www\./,''))) return;
+  var card = document.getElementById('roomcard'), btn = document.getElementById('more'), label = document.getElementById('moretxt'), open = false;
+  var L = { th:['ดูรายละเอียดห้อง','ย่อรายละเอียด'], en:['Room details','Hide details'], zh:['查看房间详情','收起详情'], ja:['お部屋の詳細','詳細を閉じる'] };
+  function paint(){
+    label.textContent = (L[document.documentElement.lang.slice(0,2)] || L.th)[open ? 1 : 0];
+    btn.setAttribute('aria-expanded', String(open));
+    card.setAttribute('data-open', open ? '1' : '0');
+  }
+  card.addEventListener('click', function(){ open = !open; paint(); });
+  if(window.MutationObserver) new MutationObserver(paint).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
+  paint();
+})();
+</script>
+<script>
+(function(){
+"use strict";
+/* Room data. Metres, origin = centre of the room floor, entrance side at +z.
+   pts: places to stand. views: the buttons at the bottom (place + what the eye looks at + where its name floats in the overview).
+   cam: the camera of the overview pictures. Pictures: <BASE>pano/<room>-<place>[-s].jpg (-s = small, shown first), <BASE>over/<room>/<nn>.webp. */
+const ROOMS = __ROOMS__, BASE = '__BASE__', VER = '__VER__', LANGS = ['th','en','zh','ja'];
+const R = Math.PI/180, $ = id => document.getElementById(id);
+const stage = $('stage'), cv = $('cv'), tags = $('tags'), rail = $('rail'), hint = $('hint');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
+const byWheel = fine ? 1 : 0;
+const UI = {
+  th:{ hint:'ลากเพื่อมองรอบห้อง · ซูมออกจนสุดเพื่อกลับภาพรวม', turn:'ลากเพื่อหมุนห้อง · ' + ['บีบนิ้ว','เลื่อนล้อเมาส์'][byWheel] + 'เพื่อซูม · แตะชื่อจุดเพื่อเข้าไปดู', all:'ภาพรวม', load:'กำลังโหลดภาพ', fail:'โหลดภาพไม่สำเร็จ แตะที่นี่เพื่อลองใหม่', go:'ไป', rail:'เลือกมุมที่จะดู', pick:'เลือกห้อง' },
+  en:{ hint:'Drag to look around · Zoom all the way out for the overview', turn:'Drag to turn the room · ' + ['Pinch','Scroll'][byWheel] + ' to zoom · Tap a name to step inside', all:'Overview', load:'Loading picture', fail:'The picture did not load. Tap here to try again', go:'', rail:'Choose a view', pick:'Choose a room' },
+  zh:{ hint:'拖动环顾房间 · 缩到最小返回总览', turn:'拖动旋转房间 · ' + ['双指捏合','滚动滚轮'][byWheel] + '缩放 · 点击名称进入查看', all:'房间总览', load:'图片加载中', fail:'图片加载失败，点击此处重试', go:'去', rail:'选择视角', pick:'选择房间' },
+  ja:{ hint:'ドラッグで見回す · 縮小しきると全体表示に戻ります', turn:'ドラッグで回転 · ' + ['ピンチ','スクロール'][byWheel] + 'で拡大縮小 · 名前をタップすると中に入れます', all:'全体', load:'画像を読み込み中', fail:'画像を読み込めませんでした。ここをタップして再試行', go:'', rail:'見る場所を選ぶ', pick:'お部屋を選ぶ' }
+};
+const LS = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+/* language: ?lang= from the LINE button, then this page's own, then Thai */
+function normLang(v){ v = String(v || '').toLowerCase().slice(0,2); return LANGS.includes(v) ? v : null; }
+const q = new URLSearchParams(location.search), qh = new URLSearchParams(location.hash.slice(1));
+let lang = normLang(q.get('lang') || qh.get('lang')) || normLang(LS.get('sh-lang')) || 'th';
+let ROOM = ROOMS[qh.get('room')] || Object.values(ROOMS)[0];
+
+const S = { mode:'fly', cur:'overview' };                       // '' = walked to another place
+window.__room = { S };
+let pos = '', yaw = 0, pitch = 0, fov = 74, base = 74, seq = 0, last = null;
+const eye = p => p.h || 1.45;
+const aim = (p, at) => [Math.atan2(at[0]-p.x, p.z-at[2])/R, Math.atan2(at[1]-eye(p), Math.hypot(at[0]-p.x, at[2]-p.z))/R];
+const url = (k, s) => BASE + 'pano/' + ROOM.id + '-' + k + (s ? '-s' : '') + '.jpg?v=' + VER;
+
+/* ---- picture: one equirectangular image on a full-screen shader, cross-fading from the previous one ---- */
+let gl = q.has('flat') ? null : cv.getContext('webgl', { antialias:false, alpha:false }), U = {}, tex = null, old = null, mix = 1, oy = 0, op = 0, flatUrl = '';
+const cache = new Map();
+/* Slow devices. soft = no graphics chip (the processor draws everything); LOW = little memory or few cores.
+   A governor watches the time between frames while something moves and lowers the drawing resolution until it is smooth;
+   when things stand still the picture is drawn sharp again. If a lower resolution does not help, it goes back. */
+const LOW0 = (navigator.deviceMemory && navigator.deviceMemory <= 3) || ((navigator.hardwareConcurrency || 8) <= 4 && !fine);
+const soft = (() => { try{ const x = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); }catch(e){ return false; } })();
+const LOW = LOW0 || soft;
+function governor(k0, rest){
+  let k = k0, a = [], was = 0, lock = false;
+  return { get k(){ return k; }, rest, get weak(){ return soft || k < .45; }, tick(ms){
+    if(lock || ms > 400) return false; a.push(ms); if(a.length < 6) return false;
+    const m = a.sort((x, y) => x - y)[3]; a = [];
+    if(was && m > was*.93){ k = Math.min(1, k/.7); was = 0; lock = true; return true; }
+    was = 0; if(m > 24 && k > .34){ was = m; k *= .7; return true; } return false;
+  } };
+}
+const gov = governor(1, 1); let fast = 0, lastT = 0, streak = false;
+function setup(){
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision highp float;uniform vec2 r,a,b;uniform float f,m;uniform sampler2D t,o;' +
+    'vec2 uv(vec3 d,vec2 k){float Y=d.y*cos(k.y)+d.z*sin(k.y),Z=d.z*cos(k.y)-d.y*sin(k.y);return vec2(fract((atan(d.x,Z)+k.x)/6.2831853+.5),.5-asin(clamp(Y,-1.,1.))/3.1415927);}' +
+    'void main(){vec3 d=normalize(vec3((gl_FragCoord.xy*2.-r)/r.y*f,1.));gl_FragColor=texture2D(t,uv(d,a));if(m<1.)gl_FragColor=mix(texture2D(o,uv(d,b)),gl_FragColor,m);}'));
+  gl.linkProgram(p); if(!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
+  gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  for(const n of 'rabfmto') U[n] = gl.getUniformLocation(p, n);
+  gl.uniform1i(U.t, 0); gl.uniform1i(U.o, 1); return true;
+}
+if(gl && !setup()) gl = null;
+if(!gl) cv.style.display = 'none';
+let queued = false, sharpT = 0;
+const draw = () => { if(!queued){ queued = true; requestAnimationFrame(paint); } };
+function paint(now){
+  queued = false;
+  const moving = performance.now() < fast || !!old || turning === anim;
+  if(moving && streak) gov.tick(now - lastT); lastT = now; streak = moving; if(!moving && gov.k < 1) clearTimeout(sharpT); else if(moving && gov.k < 1){ clearTimeout(sharpT); sharpT = setTimeout(draw, 180); }
+  const w = stage.clientWidth, h = stage.clientHeight, f = Math.tan(fov*R/2), P = h*2/180;   // P: pixels per degree of the flat fallback
+  if(gl && tex){
+    const k = Math.min(window.devicePixelRatio || 1, 2)*(moving ? gov.k : 1), W = Math.round(w*k), H = Math.round(h*k);
+    if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+    gl.viewport(0, 0, W, H); gl.uniform2f(U.r, W, H); gl.uniform2f(U.a, yaw*R, pitch*R); gl.uniform2f(U.b, oy*R, op*R); gl.uniform1f(U.f, f); gl.uniform1f(U.m, old ? mix : 1);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, old || tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); cv.classList.add('on');
+  }else if(!gl && flatUrl){
+    stage.style.backgroundImage = 'url("' + flatUrl + '")'; stage.style.backgroundSize = h*4 + 'px ' + h*2 + 'px';
+    stage.style.backgroundPosition = (w/2 - (yaw + 180)*P) + 'px ' + Math.max(-h, Math.min(0, h/2 - (90 - pitch)*P)) + 'px';
+  }
+  for(const b of tags.children){
+    let x, y, on;
+    if(gl){
+      const l = (b.a - yaw)*R, c = Math.cos(b.e*R), X = c*Math.sin(l), Y = Math.sin(b.e*R), Z = c*Math.cos(l), v = Y*Math.cos(pitch*R) - Z*Math.sin(pitch*R), d = Z*Math.cos(pitch*R) + Y*Math.sin(pitch*R);
+      on = d > .1; x = w/2 + X/d/f*h/2; y = h/2 - v/d/f*h/2;
+    }else{ on = true; x = w/2 + (((b.a - yaw)%360 + 540)%360 - 180)*P; y = h/2 + (pitch - b.e)*P; }
+    on = on && x > b.w/2 + 6 && x < w - b.w/2 - 6 && y > 30 && y < h - 30;
+    b.style.visibility = on ? 'visible' : 'hidden'; if(on) b.style.transform = 'translate(' + (x - b.w/2).toFixed(1) + 'px,' + (y - 20).toFixed(1) + 'px)';
+  }
+}
+/* download with progress, decode, upload to the graphics chip; a few full pictures stay in memory */
+async function load(u, tell){
+  if(cache.has(u)){ const t = cache.get(u); cache.delete(u); cache.set(u, t); return t; }
+  const r = await fetch(u); if(!r.ok) throw new Error(r.status);
+  const n = +r.headers.get('content-length') || 0; let blob;
+  if(r.body && r.body.getReader && tell){
+    const rd = r.body.getReader(), c = []; let g = 0;
+    for(;;){ const { done, value } = await rd.read(); if(done) break; c.push(value); g += value.length; tell(n ? Math.min(99, Math.round(g/n*100)) : 0); }
+    blob = new Blob(c, { type:'image/jpeg' });
+  }else blob = await r.blob();
+  if(cache.has(u)) return cache.get(u);
+  const big1 = !u.includes('-s.jpg'), max = gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 0;
+  if(gl && window.createImageBitmap){                           // any trouble here falls through to the plain way below
+    let bm = null, t = null; try{ bm = await createImageBitmap(blob);
+    if(bm.width <= max){
+      t = newTex(); const w = bm.width, h = bm.height, n = big1 ? 8 : 1;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, w, h, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+      for(let i = 0; i < n; i++){
+        const y = Math.round(h*i/n), hh = Math.round(h*(i + 1)/n) - y, p = n > 1 ? await createImageBitmap(bm, 0, y, w, hh) : bm;
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGB, gl.UNSIGNED_BYTE, p);
+        if(n > 1){ p.close(); await new Promise(ok => { const c = setTimeout(ok, 60); requestAnimationFrame(() => { clearTimeout(c); setTimeout(ok, 0); }); }); }
+      }
+      bm.close(); if(cache.has(u)){ gl.deleteTexture(t); return cache.get(u); } return keep(u, t);
+    }
+    }catch(e){ if(t) gl.deleteTexture(t); }
+    if(bm) bm.close();
+  }
+  const im = new Image(); im.src = URL.createObjectURL(blob);
+  await new Promise((ok, no) => { im.onload = ok; im.onerror = no; });
+  if(!gl){ cache.set(u, im.src); return im.src; }
+  let s = im; if(im.width > max){ s = document.createElement('canvas'); s.width = max; s.height = max/2; s.getContext('2d').drawImage(im, 0, 0, max, max/2); }
+  const t = newTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, s); URL.revokeObjectURL(im.src); return keep(u, t);
+}
+function newTex(){
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+  for(const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  return t;
+}
+function keep(u, t){
+  cache.set(u, t); const big = [...cache.keys()].filter(k => !k.includes('-s.jpg')), most = LOW ? 2 : 3;
+  for(const k of big.slice()){ if(big.length <= most) break; const o = cache.get(k); if(o === tex || o === old || o === t) continue; gl.deleteTexture(o); cache.delete(k); big.splice(big.indexOf(k), 1); }
+  return t;
+}
+let fadeId = 0;
+function show(t, y, p, ms){                                      // new picture; (y,p) = where the eye looks now
+  if(!gl){ flatUrl = t; yaw = y; pitch = p; draw(); return; }
+  old = tex && tex !== t && ms && !calm ? tex : null; oy = yaw; op = pitch; tex = t; yaw = y; pitch = p; mix = old ? 0 : 1; const id = ++fadeId, t0 = performance.now();
+  if(old) (function step(){ if(id !== fadeId) return; mix = Math.min(1, (performance.now() - t0)/ms); if(mix >= 1) old = null; draw(); if(old) requestAnimationFrame(step); })();
+  draw();
+}
+
+__SPIN__
+function goOver(){
+  if(over || S.cur === 'overview' && inside === 'wait') return;
+  const from = pos && !inside ? { pos:[ROOM.pts[pos].x, eye(ROOM.pts[pos]), ROOM.pts[pos].z], yaw } : null;
+  ++seq; anim++; stop(); redo = 0; S.cur = 'overview'; S.mode = 'orbit'; inside = 'wait'; sync(); const slow = setTimeout(() => { if(inside === 'wait') say(UI[lang].load, 0); }, 350);
+  return loadPlan().then(() => {
+    clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; over = true; if(hint.dataset.load || hint.dataset.err) quiet();
+    stage.classList.remove('fly'); stage.classList.add('over'); plan.show(from); document.documentElement.setAttribute('data-ready', '1');
+    if(!told){ told = 1; setTimeout(() => { if(over && !inside && free()) say(UI[lang].turn, 6000); }, 500); }
+  }, e => { clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; if(pos){ S.cur = ''; S.mode = 'fly'; sync(); say(UI[lang].fail, -1); redo = 1; }else view('entry'); throw e; });
+}
+function stepIn(k, y, e, f){                                    // from the overview: fly there while the picture loads underneath, then cross-fade
+  let flown = false, ready = false; const id = ++seq; seq--;     // go() below takes this id
+  const p = ROOM.pts[k], end = () => { if(id !== seq || !flown || !ready) return; over = false; inside = null; stage.classList.remove('over'); draw(); setTimeout(() => { if(!over) plan.hide(); stage.classList.remove('fly'); }, 320); };
+  inside = { ready(){ ready = true; end(); }, fail(){ inside = null; S.cur = 'overview'; S.mode = 'orbit'; stage.classList.remove('fly'); plan.back(); sync(); } };
+  stage.classList.add('fly'); plan.enter({ pos:[p.x, eye(p), p.z], yaw:y }, () => { flown = true; end(); }); go(k, y, e, f);
+}
+
+/* ---- moving ---- */
+const norm = a => ((a%360) + 540)%360 - 180;
+let anim = 0, turning = -1, redo = 0, told = 0, want = 'entry';                                      // turning = id of the turn in progress
+function turnTo(y, p, f, ms){
+  const id = turning = ++anim, y0 = yaw, p0 = pitch, f0 = fov, dy = norm(y - yaw), t0 = performance.now();
+  if(calm || !ms){ turning = -1; yaw = norm(y); pitch = p; fov = f; draw(); return; }
+  (function step(){ if(id !== anim) return; const k = Math.min(1, (performance.now() - t0)/ms), e = k*k*(3 - 2*k); yaw = norm(y0 + dy*e); pitch = p0 + (p - p0)*e; fov = f0 + (f - f0)*e; draw(); if(k < 1) requestAnimationFrame(step); else{ turning = -1; draw(); } })();
+}
+function buildTags(){
+  const p = ROOM.pts[pos]; tags.textContent = '';
+  for(const k of p.to){
+    const o = ROOM.pts[k], b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; b.dataset.k = k; b.textContent = UI[lang].go + o[lang]; tags.appendChild(b);
+    b.a = Math.atan2(o.x - p.x, p.z - o.z)/R; b.e = Math.max(-19, -Math.atan2(1.15, Math.hypot(o.x - p.x, o.z - p.z))/R); b.w = b.offsetWidth;
+  }
+}
+async function go(k, y, p, f){                                   // stand at k looking toward (y,p); small picture first, then the sharp one
+  redo = 0; const id = ++seq, full = url(k), small = url(k, 1); let shown = false; last = [k, y, p, f];
+  const put = (t, ms) => { if(!shown){ shown = true; anim++; stop(); if(f) fov = f; pos = k; show(t, y, p, ms); buildTags(); draw(); if(inside && inside.ready) inside.ready(); }else show(t, yaw, pitch, ms); document.documentElement.setAttribute('data-ready', '1'); };
+  const slow = setTimeout(() => { if(id === seq) say(UI[lang].load, 0); }, 350);
+  try{
+    if(!cache.has(full)) load(small).then(t => { if(id === seq && !shown) put(t, 260); }, () => {});
+    const t = await load(full, n => { if(id === seq && hint.dataset.load) say(UI[lang].load + (n ? ' ' + n + '%' : ''), 0); });
+    clearTimeout(slow); if(id !== seq) return;
+    put(t, shown ? 180 : 260); if(hint.dataset.load || hint.dataset.err) quiet();
+    if(!hinted) setTimeout(() => { if(id === seq && !over && !inside && !hinted && free()){ hinted = 1; say(UI[lang].hint, 6000); } }, 500);
+    for(const n of ROOM.pts[k].to) load(url(n, 1)).catch(() => {});
+  }catch(e){ clearTimeout(slow); if(id === seq){ if(inside && inside.fail && !shown) inside.fail(); say(UI[lang].fail, -1); } }
+  if(id === seq && plan) plan.resume();
+}
+function view(id){
+  if(id === 'overview'){ goOver()?.catch(() => {}); return; }
+  const v = ROOM.views.find(o => o.id === id), p = ROOM.pts[v.s], [y, e] = aim(p, v.at), f = base*(v.f || 1); if(inside === 'wait') inside = null; S.cur = want = id; S.mode = 'fly'; sync();
+  if(over){ stepIn(v.s, y, e, f); return; }
+  if(v.s === pos && last[0] === pos){ stop(); last = [pos, y, e, f]; turnTo(y, e, f, 650); }else go(v.s, y, e, f);
+}
+function walk(k){
+  const a = ROOM.pts[pos], b = ROOM.pts[k]; S.cur = ''; sync();
+  if(b.look) go(k, ...aim(b, b.look), base); else go(k, Math.atan2(b.x - a.x, a.z - b.z)/R, -8, base);
+}
+
+/* ---- words and buttons ---- */
+let hintT = 0, hinted = 0;
+function say(s, ms){ clearTimeout(hintT); hint.textContent = s; hint.dataset.show = '1'; if(ms === -1) hint.dataset.err = '1'; else delete hint.dataset.err; if(ms === 0) hint.dataset.load = '1'; else delete hint.dataset.load; if(ms > 0) hintT = setTimeout(quiet, ms); }
+const free = () => !hint.dataset.err && !hint.dataset.load;        // no message there that matters more
+function quiet(){ clearTimeout(hintT); hint.dataset.show = '0'; delete hint.dataset.err; delete hint.dataset.load; }
+hint.addEventListener('click', () => { if(!hint.dataset.err) return; if(redo) view('overview'); else if(over) view(want); else if(last) go(...last); });
+const chips = {};
+function buildRail(){ rail.textContent = ''; for(const k in chips) delete chips[k];
+for(const v of [{ id:'overview' }, ...ROOM.views]){ const b = chips[v.id] = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.addEventListener('click', () => view(v.id)); rail.appendChild(b); } }
+buildRail();
+function sync(){
+  chips.overview.setAttribute('aria-pressed', String(S.cur === 'overview'));
+  for(const v of ROOM.views){ chips[v.id].setAttribute('aria-pressed', String(v.id === S.cur)); }
+  const c = chips[S.cur]; if(c){ const l = c.offsetLeft - rail.offsetLeft - (rail.clientWidth - c.offsetWidth)/2; try{ rail.scrollTo({ left:l, behavior: calm ? 'auto' : 'smooth' }); }catch(e){ rail.scrollLeft = l; } }
+}
+function applyLang(){
+  const t = ROOM[lang], u = UI[lang]; document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang; document.title = 'S.House ' + t.title;
+  $('ttl').textContent = t.title; $('meta').textContent = t.meta.join('\n'); $('note').textContent = t.note; stage.setAttribute('aria-label', t.aria); rail.setAttribute('aria-label', u.rail);
+  for(const v of ROOM.views) chips[v.id].textContent = v[lang]; chips.overview.textContent = u.all; if(plan) plan.words();
+  for(const b of $('lang').children) b.setAttribute('aria-pressed', String(b.dataset.l === lang));
+  const pk = $('pick'); if(!pk.hidden){ pk.setAttribute('aria-label', u.pick); for(const o of pk.options) o.textContent = ROOMS[o.value][lang].title; }
+  if(pos) buildTags(); if(hint.dataset.show === '1') hint.textContent = hint.dataset.err ? u.fail : hint.dataset.load ? u.load : over ? u.turn : u.hint; sync(); draw();
+}
+$('lang').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; lang = b.dataset.l; LS.set('sh-lang', lang); applyLang(); });
+/* page with several rooms: pick another one */
+if(Object.keys(ROOMS).length > 1){
+  const pk = $('pick'); pk.hidden = false; for(const k in ROOMS) pk.add(new Option('', k)); pk.value = ROOM.id;
+  for(const t of ['click','pointerdown']) pk.addEventListener(t, e => e.stopPropagation());
+  pk.addEventListener('change', () => { ++seq; anim++; stop(); ROOM = ROOMS[pk.value]; if(plan) plan.end(); plan = planP = null; cv.classList.remove('on'); over = false; redo = 0; inside = null; pos = ''; last = null; tags.textContent = ''; stage.classList.remove('over','fly');
+    if(gl) for(const t of cache.values()) gl.deleteTexture(t); else for(const t of cache.values()) URL.revokeObjectURL(t); cache.clear(); tex = old = null; buildRail(); applyLang(); start(); });
+}
+tags.addEventListener('click', e => { const b = e.target.closest('.tag'); if(b) walk(b.dataset.k); });
+
+/* ---- looking around: drag, pinch, wheel, arrow keys ---- */
+const T = new Map(); let pd = 0, vx = 0, vy = 0, vt = 0, glide = 0;
+function stop(){ glide++; vx = vy = 0; }
+function turn(dx, dy){ if(over){ plan.drag(dx, dy); return; } fast = performance.now() + 120; const s = fov/stage.clientHeight; yaw = norm(yaw - dx*s); pitch = Math.max(-85, Math.min(85, pitch + dy*s)); draw(); }
+let past = 1, pastT = 0;                                          // zooming out beyond the widest view leads to the overview
+function zoom(k){                                               // k > 1 = closer
+  if(over){ plan.zoom(k); return; }
+  anim++; fast = performance.now() + 160; const n = performance.now(); if(k > 1 || n - pastT > 900) past = 1; pastT = n;
+  if(k < 1 && fov >= 99.5){ past *= k; if(past < .72){ past = 1; T.clear(); stage.classList.remove('drag'); view('overview'); return; } }
+  fov = Math.max(35, Math.min(100, fov/k)); draw();
+}
+let from0 = null, moved = false;                                  // a finger that comes down on a name: it is a tap until it moves
+const down = e => { if(e.currentTarget === stage){ try{ stage.setPointerCapture(e.pointerId); }catch(x){} } else if(!e.target.closest('.tag')) return; anim++; stop(); if(!T.size){ from0 = [e.clientX, e.clientY]; moved = false; }else moved = true; T.set(e.pointerId, [e.clientX, e.clientY]); pd = 0; stage.classList.add('drag'); if(hint.dataset.show === '1' && !hint.dataset.err && !hint.dataset.load) quiet(); };
+for(const el of [stage, tags, $('ptags')]) el.addEventListener('pointerdown', down);
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive:false });   // iPhone: no page zoom
+for(const el of [tags, $('ptags')]) el.addEventListener('click', e => { if(moved && e.detail){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+addEventListener('pointermove', e => {
+  const o = T.get(e.pointerId); if(!o) return; if(from0 && Math.hypot(e.clientX - from0[0], e.clientY - from0[1]) > 7) moved = true; const dx = e.clientX - o[0], dy = e.clientY - o[1]; T.set(e.pointerId, [e.clientX, e.clientY]);
+  if(T.size === 1){ turn(dx, dy); const n = performance.now(), dt = Math.max(8, n - vt); vt = n; vx = vx*.6 + dx/dt*.4; vy = vy*.6 + dy/dt*.4; }
+  else if(T.size === 2){ const [a, b] = [...T.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if(pd) zoom(d/pd); pd = d; }
+});
+const up = e => {
+  if(!T.delete(e.pointerId)) return; pd = 0; vt = T.size ? 0 : vt; if(T.size) return; stage.classList.remove('drag');
+  if(calm || performance.now() - vt > 60 || Math.hypot(vx, vy) < .08) return;
+  const id = ++glide; let t0 = performance.now();
+  (function step(){ if(id !== glide) return; const n = performance.now(), dt = Math.min(40, n - t0); t0 = n; turn(vx*dt, vy*dt); const k = Math.exp(-dt/220); vx *= k; vy *= k; if(Math.hypot(vx, vy) > .01) requestAnimationFrame(step); })();
+};
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+for(const el of [stage, tags, $('ptags')]) el.addEventListener('wheel', e => { e.preventDefault(); if(hint.dataset.show === '1' && !hint.dataset.err && !hint.dataset.load) quiet(); zoom(Math.exp(-Math.max(-160, Math.min(160, e.deltaY*(e.deltaMode ? 30 : 1)))*.0014)); }, { passive:false });
+stage.addEventListener('keydown', e => { const k = { ArrowLeft:[40,0], ArrowRight:[-40,0], ArrowUp:[0,40], ArrowDown:[0,-40] }[e.key]; if(k){ e.preventDefault(); if(!over) anim++; turn(k[0], k[1]); }else if(e.key === '+' || e.key === '=') zoom(1.12); else if(e.key === '-') zoom(1/1.12); });
+for(const g of ['gesturestart','gesturechange']) document.addEventListener(g, e => e.preventDefault());
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cache.clear(); tex = old = null; });
+cv.addEventListener('webglcontextrestored', () => { cache.clear(); tex = old = null; if(setup() && last) go(pos || last[0], yaw, pitch, fov); });
+function fit(){ const n = stage.clientWidth < stage.clientHeight ? 92 : 74; if(n !== base){ fov = Math.max(35, Math.min(100, fov*n/base)); base = n; } for(const b of tags.children) b.w = b.offsetWidth; draw(); if(plan) plan.draw(); }
+if(window.ResizeObserver) new ResizeObserver(fit).observe(stage); else addEventListener('resize', fit);
+if(window.ResizeObserver) new ResizeObserver(() => { if(plan) plan.draw(); }).observe($('roomcard'));   // the title card opened or closed: the room moves with it
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+base = fov = stage.clientWidth < stage.clientHeight ? 92 : 74;
+applyLang(); start();
+function start(){                                                // open on the overview; if it is not there in 8 seconds, start inside the room
+  const id = ROOM.id, late = setTimeout(() => { if(inside === 'wait' && ROOM.id === id) view('entry'); }, 8000);
+  goOver().then(() => { clearTimeout(late); const L = Object.keys(ROOM.pts); (function next(){ const k = L.shift(); if(k && ROOM.id === id) load(url(k, 1)).catch(() => {}).then(() => setTimeout(next, 60)); })(); }, () => clearTimeout(late));
+}
+})();
+</script>
+</body>
+</html>
