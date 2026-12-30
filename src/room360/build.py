@@ -6,7 +6,7 @@ room-3d/pano = ภาพ 360 · room-3d/over = ผังห้อง: <room>.web
 import sys, os, json; sys.dont_write_bytecode = True
 H = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(H, '..', '..', 'room-3d'); sys.path.insert(0, H)
 import rooms
-VER = '1'
+VER = '2'
 START = {'dlx26': 20, 'dlx26c': 340, 'dlx35': 240, 'std26': 340, 'std27': 340, 'std31': 340}      # overview: first angle
 read = lambda f: open(os.path.join(H, f), encoding='utf8').read()
 def cam(r):
