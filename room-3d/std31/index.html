@@ -170,7 +170,7 @@ h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
    cam: the camera of the overview pictures. Pictures: <BASE>pano/<room>-<place>[-s].jpg (-s = small, shown first), <BASE>over/<room>/<nn>.webp. */
 const ROOMS = {
 "std31":{"id":"std31","cam":{"n":36,"el":50,"fov":28.41,"t":[-1.23,0.4327,-0.0],"d":20.729,"start":340},"th":{"title":"ห้อง Standard Window 31 ตร.ม.","meta":["หน้าต่างบานใหญ่ · ระเบียงส่วนตัว","มุมโต๊ะนั่งริมหน้าต่าง · ห้องน้ำในตัว"],"note":"ภาพจำลอง 360 องศา ขนาดและของตกแต่งอาจต่างจากห้องจริงเล็กน้อย วิวนอกหน้าต่างเป็นภาพสมมติ · ทีวี-ตู้เย็นนำมาเองหรือเช่าได้","aria":"ภาพ 360 องศาของห้อง Standard Window 31 ตร.ม. ที่ S.House"},"en":{"title":"Standard Window Room 31 sq.m.","meta":["Large window · Private balcony","Window-side table nook · En-suite bathroom"],"note":"Computer-made 360° pictures. Size and furnishings may differ slightly from the actual room. The view outside is not the real view. TV and fridge: bring your own or rent from us.","aria":"360° view of the Standard Window Room 31 sq.m. at S.House"},"zh":{"title":"Standard Window 31平方米","meta":["大窗 · 独立阳台","窗边桌椅 · 独立卫浴"],"note":"360°电脑模拟图，尺寸和家具可能与实际房间略有不同，窗外景色为示意。电视、冰箱可自带或向我们租借。","aria":"S.House Standard Window 31平方米 360°全景"},"ja":{"title":"Standard Window 31㎡","meta":["大きな窓 · 専用バルコニー","窓ぎわのテーブル · 専用バスルーム"],"note":"360°のCG画像です。広さや家具は実際のお部屋と多少異なる場合があります。窓の外の景色はイメージです。テレビ・冷蔵庫は持ち込み、または当方でのレンタルが可能です。","aria":"S.House Standard Window 31㎡ の360°ビュー"},"pts":{"entry":{"th":"ทางเข้า","en":"Entrance","zh":"入口","ja":"入口","x":1.3,"z":2.1,"h":1.5,"to":["room","window"],"look":[-0.6,0.9,-1.5]},"room":{"th":"กลางห้อง","en":"Middle of the room","zh":"房间中央","ja":"部屋の中央","x":-0.35,"z":0.95,"h":1.45,"to":["entry","window","balcony"]},"window":{"th":"ริมหน้าต่าง","en":"By the window","zh":"窗边","ja":"窓ぎわ","x":-1.05,"z":-1.45,"h":1.45,"to":["entry","room","bath"],"look":[0.1,0.9,-2.8]},"bath":{"th":"ห้องน้ำ","en":"Bathroom","zh":"浴室","ja":"バスルーム","x":-3.2,"z":-2.0,"h":1.45,"to":["window"],"look":[-4.3,0.95,-2.0]},"balcony":{"th":"ระเบียง","en":"Balcony","zh":"阳台","ja":"バルコニー","x":-2.75,"z":1.3,"h":1.5,"to":["room"],"look":[-8,0.95,1.0]}},"views":[{"id":"entry","th":"ทางเข้า","en":"Entrance","zh":"入口","ja":"入口","s":"entry","at":[-0.6,0.9,-1.5],"f":1,"tag":[1.45,1.0,2.3]},{"id":"bed","th":"เตียง","en":"Bed","zh":"床","ja":"ベッド","s":"room","at":[1.9,0.6,-0.9],"f":1,"tag":[1.2,0.9,-0.75]},{"id":"closet","th":"ตู้เสื้อผ้า","en":"Wardrobe","zh":"衣柜","ja":"クローゼット","s":"room","at":[-0.95,1.0,2.75],"f":1,"tag":[-0.95,1.8,2.5]},{"id":"desk","th":"โต๊ะ · กระจก","en":"Desk & mirror","zh":"书桌 · 镜子","ja":"デスク · 鏡","s":"room","at":[-2.0,0.95,0.1],"f":1,"tag":[-1.7,1.3,0.1]},{"id":"window","th":"หน้าต่าง · โต๊ะนั่ง","en":"Window nook","zh":"窗边桌椅","ja":"窓ぎわのテーブル","s":"window","at":[0.1,0.9,-2.8],"f":1,"tag":[0.05,1.1,-2.3]},{"id":"balcony","th":"ระเบียง","en":"Balcony","zh":"阳台","ja":"バルコニー","s":"balcony","at":[-8,0.95,1.0],"f":1,"tag":[-2.8,0.9,1.4]},{"id":"bath","th":"ห้องน้ำ","en":"Bathroom","zh":"浴室","ja":"バスルーム","s":"bath","at":[-4.4,0.95,-2.0],"f":1,"tag":[-3.3,1.6,-1.95]}]}
-}, BASE = '../', VER = '4', OVER = VER, LANGS = ['th','en','zh','ja'];
+}, BASE = '../', VER = '5', OVER = VER, LANGS = ['th','en','zh','ja'];
 const R = Math.PI/180, $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), tags = $('tags'), rail = $('rail'), hint = $('hint');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
@@ -307,7 +307,7 @@ function show(t, y, p, ms){                                      // new picture;
 }
 
 /* ---- overview: the whole room as one light 3D model with the light of the Blender room painted on it (one picture, one or two draws per frame),
-   so it turns freely in every direction on any phone. Outside walls that would stand in the way go down as whole flat walls, the others stay tall; furniture is never cut.
+   so it turns freely in every direction on any phone. Walls that would stand in the way, outside or inside, go down as whole flat walls, the others stay tall; furniture is never cut.
    A still picture stands there until the model has arrived. Dragging turns and tilts it, names lead inside.
    Files: over/<room>.bin (model, gzip), <room>[-n]-2k.webp and -4k.webp (its surface), <room>[-n].webp (still picture). ---- */
 let over = false, plan = null, planP = null, inside = null;
@@ -347,7 +347,7 @@ function planSetup(){
   x.enable(x.DEPTH_TEST); x.depthFunc(x.LEQUAL); x.blendFunc(x.SRC_ALPHA, x.ONE_MINUS_SRC_ALPHA); return true;
 }
 function Spin(room, start, bare){
-  const el = $('plan'), x = planGl(el), box = $('ptags'), C = room.cam, tn = Math.tan(C.fov*R/2), LO = 8, HI = 90, INNER = 1.2;
+  const el = $('plan'), x = planGl(el), box = $('ptags'), C = room.cam, tn = Math.tan(C.fov*R/2), LO = 8, HI = 90;
   const names = room.views.filter(v => v.tag).map(v => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; b.style.visibility = 'hidden'; b.addEventListener('click', () => view(v.id)); return { v, b, w:0, h:0, ox:0, oy:0 }; });
   const dims = (room.dims || []).map(v => { const b = document.createElement('span'), l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); b.className = 'dim'; return { v, b, l, w:0, h:0 }; });
   const rest0 = start - 30; let az = rest0, gz = az, tilt = C.el, gt = tilt, z = 1, fx = 0, fy = 0, run = 0, run2 = 0, asked = false, dead = false, set = bare ? '-n' : '', lastT = 0, touchT = 0, fresh = true, shown = false;
@@ -421,7 +421,7 @@ function Spin(room, start, bare){
     for(let i = 0; i < 8; i++){
       const e = [ex, -ex, ez, -ez][i & 3] - (i & 1 ? -1 : 1)*H.wall[i]; down[i] = e > (down[i] ? .2 : .9);
       const to = down[i] ? 0 : 1, d = to - lift[i]; if(d){ if(fresh || calm || Math.abs(d) < .01) lift[i] = to; else{ lift[i] += d*(1 - Math.exp(-dt/130)); more = true; } }
-      const top = i > 3 ? INNER : H.hi; high[i + 1] = H.low + lift[i]*(top - H.low); high[i + 9] = lift[i] < .02 ? -1 : high[i + 1];
+      high[i + 1] = H.low + lift[i]*(H.hi - H.low); high[i + 9] = lift[i] < .02 ? -1 : high[i + 1];
     }
     x.useProgram(PG.room.p); x.bindBuffer(x.ARRAY_BUFFER, bufs.v); x.bindBuffer(x.ELEMENT_ARRAY_BUFFER, bufs.i); for(const i of [0, 1, 2]) x.enableVertexAttribArray(i); x.vertexAttribPointer(0, 3, x.SHORT, false, 16, 0); x.vertexAttribPointer(1, 2, x.UNSIGNED_SHORT, true, 16, 8); x.vertexAttribPointer(2, 4, x.UNSIGNED_BYTE, false, 16, 12);
     x.uniformMatrix4fv(u.M, false, M); x.uniform4f(u.o, H.lo[0], H.lo[1], H.lo[2], H.sc); x.uniform1fv(u.g, high); x.uniform3fv(u.cap, H.cap.map(v => v/255)); x.uniform3fv(u.gls, H.glass.map(v => v/255)); x.uniform1i(u.s, 0); x.uniform1f(u.A, 1);

@@ -1,5 +1,5 @@
 /* ---- overview: the whole room as one light 3D model with the light of the Blender room painted on it (one picture, one or two draws per frame),
-   so it turns freely in every direction on any phone. Outside walls that would stand in the way go down as whole flat walls, the others stay tall; furniture is never cut.
+   so it turns freely in every direction on any phone. Walls that would stand in the way, outside or inside, go down as whole flat walls, the others stay tall; furniture is never cut.
    A still picture stands there until the model has arrived. Dragging turns and tilts it, names lead inside.
    Files: over/<room>.bin (model, gzip), <room>[-n]-2k.webp and -4k.webp (its surface), <room>[-n].webp (still picture). ---- */
 let over = false, plan = null, planP = null, inside = null;
@@ -39,7 +39,7 @@ function planSetup(){
   x.enable(x.DEPTH_TEST); x.depthFunc(x.LEQUAL); x.blendFunc(x.SRC_ALPHA, x.ONE_MINUS_SRC_ALPHA); return true;
 }
 function Spin(room, start, bare){
-  const el = $('plan'), x = planGl(el), box = $('ptags'), C = room.cam, tn = Math.tan(C.fov*R/2), LO = 8, HI = 90, INNER = 1.2;
+  const el = $('plan'), x = planGl(el), box = $('ptags'), C = room.cam, tn = Math.tan(C.fov*R/2), LO = 8, HI = 90;
   const names = room.views.filter(v => v.tag).map(v => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; b.style.visibility = 'hidden'; b.addEventListener('click', () => view(v.id)); return { v, b, w:0, h:0, ox:0, oy:0 }; });
   const dims = (room.dims || []).map(v => { const b = document.createElement('span'), l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); b.className = 'dim'; return { v, b, l, w:0, h:0 }; });
   const rest0 = start - 30; let az = rest0, gz = az, tilt = C.el, gt = tilt, z = 1, fx = 0, fy = 0, run = 0, run2 = 0, asked = false, dead = false, set = bare ? '-n' : '', lastT = 0, touchT = 0, fresh = true, shown = false;
@@ -113,7 +113,7 @@ function Spin(room, start, bare){
     for(let i = 0; i < 8; i++){
       const e = [ex, -ex, ez, -ez][i & 3] - (i & 1 ? -1 : 1)*H.wall[i]; down[i] = e > (down[i] ? .2 : .9);
       const to = down[i] ? 0 : 1, d = to - lift[i]; if(d){ if(fresh || calm || Math.abs(d) < .01) lift[i] = to; else{ lift[i] += d*(1 - Math.exp(-dt/130)); more = true; } }
-      const top = i > 3 ? INNER : H.hi; high[i + 1] = H.low + lift[i]*(top - H.low); high[i + 9] = lift[i] < .02 ? -1 : high[i + 1];
+      high[i + 1] = H.low + lift[i]*(H.hi - H.low); high[i + 9] = lift[i] < .02 ? -1 : high[i + 1];
     }
     x.useProgram(PG.room.p); x.bindBuffer(x.ARRAY_BUFFER, bufs.v); x.bindBuffer(x.ELEMENT_ARRAY_BUFFER, bufs.i); for(const i of [0, 1, 2]) x.enableVertexAttribArray(i); x.vertexAttribPointer(0, 3, x.SHORT, false, 16, 0); x.vertexAttribPointer(1, 2, x.UNSIGNED_SHORT, true, 16, 8); x.vertexAttribPointer(2, 4, x.UNSIGNED_BYTE, false, 16, 12);
     x.uniformMatrix4fv(u.M, false, M); x.uniform4f(u.o, H.lo[0], H.lo[1], H.lo[2], H.sc); x.uniform1fv(u.g, high); x.uniform3fv(u.cap, H.cap.map(v => v/255)); x.uniform3fv(u.gls, H.glass.map(v => v/255)); x.uniform1i(u.s, 0); x.uniform1f(u.A, 1);
