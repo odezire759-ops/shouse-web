@@ -50,11 +50,14 @@ button{font-family:inherit; -webkit-tap-highlight-color:transparent}
 #plan{background:radial-gradient(circle at 50% 46%,var(--bg2),var(--bg) 72%); position:absolute; inset:0; display:block; width:100%; height:100%; opacity:0; visibility:hidden; transition:opacity .3s, visibility 0s .3s}
 .over #plan{opacity:1; visibility:visible; transition:opacity .3s}
 .tags{position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden}
+.still{position:absolute; left:0; top:0; opacity:0; pointer-events:none; user-select:none; transition:opacity .3s}
+.over ~ .still{opacity:1}
 #ptags{display:none}
 .over ~ #tags{opacity:0}
 .over ~ #tags .tag{pointer-events:none}
 .over ~ #ptags{display:block}
-#ptags .tag{visibility:visible}
+#ptags .tag{visibility:visible; transition:opacity .2s}
+#ptags .gone{opacity:0; pointer-events:none}
 .fly ~ #ptags{display:none}
 @media (max-width:599px){                                     /* phones: small names so the room stays visible; the tap area stays 44 px */
   #ptags .tag{min-height:28px; gap:5px; padding:0 10px 0 8px; font-size:12px; box-shadow:0 1px 5px rgba(10,30,36,.22)}
@@ -102,7 +105,7 @@ h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
 .chip[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:transparent}
 .chip.off{display:none}
 @media (prefers-reduced-motion:reduce){.hint{transition:none}}
-/* LINE chat only: room details start collapsed so the card does not cover the picture (the script below sets data-open) */
+/* room details start collapsed so the card does not cover the picture (the script below sets data-open) */
 .more{display:none}
 .title[data-open]{cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none}
 .title[data-open="0"] .eyebrow,.title[data-open="0"] .meta,.title[data-open="0"] .note{display:none}
@@ -145,11 +148,8 @@ h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
 </div>
 
 <script>
-/* LINE chat and very small phones: the room details card starts closed, tap to open. Everywhere else the card stays open. */
+/* The room details card starts closed everywhere so it does not cover the room; tap it to open. */
 (function(){
-  var from = (document.referrer.split('/')[2] || '').replace(/^www\./,'');
-  var small = matchMedia('(max-width:599px) and (max-height:640px)').matches;
-  if(!small && (window.self !== window.top || !/\bLine\//i.test(navigator.userAgent) || from === location.host.replace(/^www\./,''))) return;
   var card = document.getElementById('roomcard'), btn = document.getElementById('more'), label = document.getElementById('moretxt'), open = false;
   var L = { th:['ดูรายละเอียดห้อง','ย่อรายละเอียด'], en:['Room details','Hide details'], zh:['查看房间详情','收起详情'], ja:['お部屋の詳細','詳細を閉じる'] };
   function paint(){
@@ -170,16 +170,16 @@ h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
    cam: the camera of the overview pictures. Pictures: <BASE>pano/<room>-<place>[-s].jpg (-s = small, shown first), <BASE>over/<room>/<nn>.webp. */
 const ROOMS = {
 "std31":{"id":"std31","cam":{"n":36,"el":50,"fov":26,"t":[-1.23,0.4327,-0.0],"d":20.729,"start":340},"th":{"title":"ห้อง Standard Window 31 ตร.ม.","meta":["หน้าต่างบานใหญ่ · ระเบียงส่วนตัว","มุมโต๊ะนั่งริมหน้าต่าง · ห้องน้ำในตัว"],"note":"ภาพจำลอง 360 องศา ขนาดและของตกแต่งอาจต่างจากห้องจริงเล็กน้อย วิวนอกหน้าต่างเป็นภาพสมมติ · ทีวี-ตู้เย็นนำมาเองหรือเช่าได้","aria":"ภาพ 360 องศาของห้อง Standard Window 31 ตร.ม. ที่ S.House"},"en":{"title":"Standard Window Room 31 sq.m.","meta":["Large window · Private balcony","Window-side table nook · En-suite bathroom"],"note":"Computer-made 360° pictures. Size and furnishings may differ slightly from the actual room. The view outside is not the real view. TV and fridge: bring your own or rent from us.","aria":"360° view of the Standard Window Room 31 sq.m. at S.House"},"zh":{"title":"Standard Window 31平方米","meta":["大窗 · 独立阳台","窗边桌椅 · 独立卫浴"],"note":"360°电脑模拟图，尺寸和家具可能与实际房间略有不同，窗外景色为示意。电视、冰箱可自带或向我们租借。","aria":"S.House Standard Window 31平方米 360°全景"},"ja":{"title":"Standard Window 31㎡","meta":["大きな窓 · 専用バルコニー","窓ぎわのテーブル · 専用バスルーム"],"note":"360°のCG画像です。広さや家具は実際のお部屋と多少異なる場合があります。窓の外の景色はイメージです。テレビ・冷蔵庫は持ち込み、または当方でのレンタルが可能です。","aria":"S.House Standard Window 31㎡ の360°ビュー"},"pts":{"entry":{"th":"ทางเข้า","en":"Entrance","zh":"入口","ja":"入口","x":1.3,"z":2.1,"h":1.5,"to":["room","window"],"look":[-0.6,0.9,-1.5]},"room":{"th":"กลางห้อง","en":"Middle of the room","zh":"房间中央","ja":"部屋の中央","x":-0.35,"z":0.95,"h":1.45,"to":["entry","window","balcony"]},"window":{"th":"ริมหน้าต่าง","en":"By the window","zh":"窗边","ja":"窓ぎわ","x":-1.05,"z":-1.45,"h":1.45,"to":["entry","room","bath"],"look":[0.1,0.9,-2.8]},"bath":{"th":"ห้องน้ำ","en":"Bathroom","zh":"浴室","ja":"バスルーム","x":-3.2,"z":-2.0,"h":1.45,"to":["window"],"look":[-4.3,0.95,-2.0]},"balcony":{"th":"ระเบียง","en":"Balcony","zh":"阳台","ja":"バルコニー","x":-2.75,"z":1.3,"h":1.5,"to":["room"],"look":[-8,0.95,1.0]}},"views":[{"id":"entry","th":"ทางเข้า","en":"Entrance","zh":"入口","ja":"入口","s":"entry","at":[-0.6,0.9,-1.5],"f":1,"tag":[1.45,1.0,2.3]},{"id":"bed","th":"เตียง","en":"Bed","zh":"床","ja":"ベッド","s":"room","at":[1.9,0.6,-0.9],"f":1,"tag":[1.2,0.9,-0.75]},{"id":"closet","th":"ตู้เสื้อผ้า","en":"Wardrobe","zh":"衣柜","ja":"クローゼット","s":"room","at":[-0.95,1.0,2.75],"f":1,"tag":[-0.95,1.8,2.5]},{"id":"desk","th":"โต๊ะ · กระจก","en":"Desk & mirror","zh":"书桌 · 镜子","ja":"デスク · 鏡","s":"room","at":[-2.0,0.95,0.1],"f":1,"tag":[-1.7,1.3,0.1]},{"id":"window","th":"หน้าต่าง · โต๊ะนั่ง","en":"Window nook","zh":"窗边桌椅","ja":"窓ぎわのテーブル","s":"window","at":[0.1,0.9,-2.8],"f":1,"tag":[0.05,1.1,-2.3]},{"id":"balcony","th":"ระเบียง","en":"Balcony","zh":"阳台","ja":"バルコニー","s":"balcony","at":[-8,0.95,1.0],"f":1,"tag":[-2.8,0.9,1.4]},{"id":"bath","th":"ห้องน้ำ","en":"Bathroom","zh":"浴室","ja":"バスルーム","s":"bath","at":[-4.4,0.95,-2.0],"f":1,"tag":[-3.3,1.6,-1.95]}]}
-}, BASE = '../', VER = '1', LANGS = ['th','en','zh','ja'];
+}, BASE = '../', VER = '1', OVER = VER, LANGS = ['th','en','zh','ja'];
 const R = Math.PI/180, $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), tags = $('tags'), rail = $('rail'), hint = $('hint');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
 const byWheel = fine ? 1 : 0;
 const UI = {
-  th:{ hint:'ลากเพื่อมองรอบห้อง · ซูมออกจนสุดเพื่อกลับภาพรวม', turn:'ลากเพื่อหมุนห้อง · ' + ['บีบนิ้ว','เลื่อนล้อเมาส์'][byWheel] + 'เพื่อซูม · แตะชื่อจุดเพื่อเข้าไปดู', all:'ภาพรวม', load:'กำลังโหลดภาพ', fail:'โหลดภาพไม่สำเร็จ แตะที่นี่เพื่อลองใหม่', go:'ไป', rail:'เลือกมุมที่จะดู', pick:'เลือกห้อง' },
-  en:{ hint:'Drag to look around · Zoom all the way out for the overview', turn:'Drag to turn the room · ' + ['Pinch','Scroll'][byWheel] + ' to zoom · Tap a name to step inside', all:'Overview', load:'Loading picture', fail:'The picture did not load. Tap here to try again', go:'', rail:'Choose a view', pick:'Choose a room' },
-  zh:{ hint:'拖动环顾房间 · 缩到最小返回总览', turn:'拖动旋转房间 · ' + ['双指捏合','滚动滚轮'][byWheel] + '缩放 · 点击名称进入查看', all:'房间总览', load:'图片加载中', fail:'图片加载失败，点击此处重试', go:'去', rail:'选择视角', pick:'选择房间' },
-  ja:{ hint:'ドラッグで見回す · 縮小しきると全体表示に戻ります', turn:'ドラッグで回転 · ' + ['ピンチ','スクロール'][byWheel] + 'で拡大縮小 · 名前をタップすると中に入れます', all:'全体', load:'画像を読み込み中', fail:'画像を読み込めませんでした。ここをタップして再試行', go:'', rail:'見る場所を選ぶ', pick:'お部屋を選ぶ' }
+  th:{ hint:'ลากเพื่อมองรอบห้อง · ซูมออกจนสุดเพื่อกลับภาพรวม', turn:'ลากหมุนได้ทุกทิศ · ' + ['บีบนิ้ว','เลื่อนล้อเมาส์'][byWheel] + 'เพื่อซูม · แตะชื่อจุดเพื่อเข้าไปดู', all:'ภาพรวม', load:'กำลังโหลดภาพ', fail:'โหลดภาพไม่สำเร็จ แตะที่นี่เพื่อลองใหม่', go:'ไป', rail:'เลือกมุมที่จะดู', pick:'เลือกห้อง' },
+  en:{ hint:'Drag to look around · Zoom all the way out for the overview', turn:'Drag to turn it any way · ' + ['Pinch','Scroll'][byWheel] + ' to zoom · Tap a name to step inside', all:'Overview', load:'Loading picture', fail:'The picture did not load. Tap here to try again', go:'', rail:'Choose a view', pick:'Choose a room' },
+  zh:{ hint:'拖动环顾房间 · 缩到最小返回总览', turn:'拖动可任意旋转 · ' + ['双指捏合','滚动滚轮'][byWheel] + '缩放 · 点击名称进入查看', all:'房间总览', load:'图片加载中', fail:'图片加载失败，点击此处重试', go:'去', rail:'选择视角', pick:'选择房间' },
+  ja:{ hint:'ドラッグで見回す · 縮小しきると全体表示に戻ります', turn:'ドラッグで自由に回転 · ' + ['ピンチ','スクロール'][byWheel] + 'で拡大縮小 · 名前をタップすると中に入れます', all:'全体', load:'画像を読み込み中', fail:'画像を読み込めませんでした。ここをタップして再試行', go:'', rail:'見る場所を選ぶ', pick:'お部屋を選ぶ' }
 };
 const LS = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 /* language: ?lang= from the LINE button, then this page's own, then Thai */
@@ -189,7 +189,7 @@ let lang = normLang(q.get('lang') || qh.get('lang')) || normLang(LS.get('sh-lang
 let ROOM = ROOMS[qh.get('room')] || Object.values(ROOMS)[0];
 
 const S = { mode:'fly', cur:'overview' };                       // '' = walked to another place
-window.__room = { S };
+window.__room = { S, get plan(){ return plan; } };
 let pos = '', yaw = 0, pitch = 0, fov = 74, base = 74, seq = 0, last = null;
 const eye = p => p.h || 1.45;
 const aim = (p, at) => [Math.atan2(at[0]-p.x, p.z-at[2])/R, Math.atan2(at[1]-eye(p), Math.hypot(at[0]-p.x, at[2]-p.z))/R];
@@ -306,71 +306,198 @@ function show(t, y, p, ms){                                      // new picture;
   draw();
 }
 
-/* ---- overview: the whole room cut open, photographed all the way round (cam.n pictures). Dragging turns it, names lead inside. ---- */
+/* ---- overview: the whole room as one light 3D model with the light of the Blender room painted on it (one picture, one or two draws per frame),
+   so it turns freely in every direction on any phone. Walls near the eye are cut low and those behind stay tall; the cut follows the eye.
+   A still picture stands there until the model has arrived. Dragging turns and tilts it, names lead inside.
+   Files: over/<room>.bin (model, gzip), <room>[-n]-2k.webp and -4k.webp (its surface), <room>[-n].webp (still picture). ---- */
 let over = false, plan = null, planP = null, inside = null;
-function Spin(room, start){
-  const el = $('plan'), g = el.getContext('2d'), box = $('ptags'), C = room.cam, n = C.n, step = 360/n, E = C.el*R, tn = Math.tan(C.fov*R/2);
-  const im = new Array(n), names = room.views.map(v => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; b.style.visibility = 'hidden'; b.addEventListener('click', () => view(v.id)); return { v, b, w:0, h:0 }; });
-  let az = start, z = 1, fx = 0, fy = 0, run = 0, asked = false, dead = false, paused = false, idle = 0, next = null;
-  box.textContent = ''; for(const o of names) box.appendChild(o.b);
-  const wrap = i => ((i%n) + n)%n;
-  /* pictures: the first one, its neighbours, then every 6th, every 3rd, the rest (every other one on small devices) */
-  const get = i => new Promise((ok, no) => { const p = new Image(); p.decoding = 'async'; p.onload = () => { im[i] = p; ok(); if(!dead && Math.abs(wrap(i - Math.round(az/step) + n/2) - n/2) < 4) draw(); }; p.onerror = () => no(new Error('picture')); p.src = BASE + 'over/' + room.id + '/' + String(i).padStart(2, '0') + '.webp?v=' + VER; });
-  const s0 = wrap(Math.round(start/step)), rest = ms => new Promise(r => setTimeout(r, ms)), first = get(s0).catch(() => get(wrap(s0 + 1))).catch(() => rest(1200).then(() => get(s0)));
-  first.then(() => { const L = [], add = i => { i = wrap(i); if(i !== s0 && !L.includes(i)) L.push(i); }; for(const d of [1,-1,2,-2,3]) add(s0 + d); for(const k of LOW ? [6, 2] : [6, 3, 1]) for(let i = 0; i < n; i += k) add(s0 + i);
-    if(!im[s0]) L.unshift(s0); next = () => { if(paused){ idle++; return; } const i = L.shift(); if(i !== undefined && !dead) get(i).catch(() => rest(1500).then(() => dead || get(i))).catch(() => {}).then(next); }; for(let k = 0; k < 4; k++) next(); }, () => {});
-  function near(){ const a = az/step; let b = -1, bd = 1e9; for(let i = 0; i < n; i++) if(im[i]){ const d = Math.abs(((i - a)%n + n*1.5)%n - n/2); if(d < bd){ bd = d; b = i; } } return b; }
-  function at(p, a){ const u = p[0] - C.t[0], w = p[1] - C.t[1], v = p[2] - C.t[2], s = Math.sin(a), c = Math.cos(a), q = -u*s - v*c, d = C.d + q*Math.cos(E) - w*Math.sin(E); return [(u*c - v*s)/d/tn, -(q*Math.sin(E) + w*Math.cos(E))/d/tn]; }
-  function size(){                                                // where the room sits: beside the title card, on a phone between the card and the buttons
-    const w = stage.clientWidth, h = stage.clientHeight, tall = h > w; if(!tall){ const s = Math.min(w, h - 84); return { w, h, s, cx:w/2 + Math.max(0, Math.min(110, (1400 - w)*.3, (w - s)/2)), cy:(h - 66)/2 }; }
-    const top = $('roomcard').getBoundingClientRect().bottom, low = document.querySelector('.bottom').getBoundingClientRect().top, s = Math.max(w*.8, Math.min(w*1.05, low - top + 50)); return { w, h, s, cx:w/2, cy:Math.min((top + low)/2, low - s*.4) };
+const PG = { gl:null, on:false, tried:false };                    // the overview's own graphics context, kept when another room is chosen
+function inflate(b){                                               // unpacks gzip in browsers that cannot do it themselves (iPhones before 2023)
+  const o = new Uint8Array(new DataView(b.buffer, b.byteOffset).getUint32(b.length - 4, true)); let p = 10, q = 0, h = 0, c = 0, end = 0;
+  const bits = k => { while(c < k){ h |= b[p++] << c; c += 8; } const v = h & (1 << k) - 1; h >>>= k; c -= k; return v; };
+  const tree = L => { const n = new Uint16Array(16), at = new Uint16Array(16), s = new Uint16Array(L.length); for(const l of L) n[l]++; n[0] = 0; for(let i = 1; i < 16; i++) at[i] = at[i - 1] + n[i - 1]; L.forEach((l, i) => { if(l) s[at[l]++] = i; }); return { n, s }; };
+  const sym = t => { let v = 0, f = 0, i = 0; for(let l = 1; l < 16; l++){ v |= bits(1); const k = t.n[l]; if(v - k < f) return t.s[i + v - f]; i += k; f = f + k << 1; v <<= 1; } throw new Error('model'); };
+  while(!end){
+    end = bits(1); const type = bits(2); if(!type){ h = c = 0; const n = b[p] | b[p + 1] << 8; p += 4; o.set(b.subarray(p, p + n), q); p += n; q += n; continue; }
+    let A, B; if(type === 1){ A = tree(Array.from({ length:288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); B = tree(Array(30).fill(5)); }
+    else{ const a = bits(5) + 257, d = bits(5) + 1, k = bits(4) + 4, L = Array(19).fill(0); for(let i = 0; i < k; i++) L[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3); const t = tree(L), M = []; while(M.length < a + d){ const v = sym(t); if(v < 16) M.push(v); else{ const w = v === 16 ? M[M.length - 1] : 0; for(let r = v === 16 ? 3 + bits(2) : v === 17 ? 3 + bits(3) : 11 + bits(7); r--;) M.push(w); } } A = tree(M.slice(0, a)); B = tree(M.slice(a)); }
+    for(let v; (v = sym(A)) !== 256;){ if(v < 256){ o[q++] = v; continue; } v -= 257; const e = v < 8 || v === 28 ? 0 : (v >> 2) - 1; let n = v === 28 ? 258 : v < 8 ? v + 3 : (4 + (v & 3) << e) + 3 + bits(e); const s = sym(B), g = s < 4 ? 0 : (s >> 1) - 1, d = s < 4 ? s + 1 : (2 + (s & 1) << g) + 1 + bits(g); while(n--){ o[q] = o[q - d]; q++; } }
   }
-  const draw = () => { if(!asked){ asked = true; requestAnimationFrame(paint); } };
-  function paint(){
-    asked = false; if(dead || !stage.classList.contains('over')) return; const i = near(); if(i < 0) return;
-    const { w, h, s, cx, cy } = size(), k = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(w*k), H = Math.round(h*k), a = i*step*R;
-    if(el.width !== W || el.height !== H){ el.width = W; el.height = H; } g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
-    const X = cx - fx*z, Y = cy - fy*z; g.drawImage(im[i], X - s*z/2, Y - s*z/2, s*z, s*z);
-    /* names: moved apart where they would cover each other */
-    const L = names.map(o => { if(!o.w){ o.w = o.b.offsetWidth; o.h = o.b.offsetHeight; } const [x, y] = at(o.v.tag, a); const px = X + x*s*z/2, py = Y + y*s*z/2; return { o, x:px, y:py, px, py }; });
-    const wall = [$('roomcard'), $('lang')].map(e => e.getBoundingClientRect()), low = document.querySelector('.bottom').getBoundingClientRect().top;
-    for(let r = 0; r < 30; r++){
+  return o;
+}
+function planGl(el){
+  if(!PG.tried){
+    PG.tried = true; PG.gl = q.has('flat') ? null : el.getContext('webgl', { antialias:true, alpha:false, depth:true, stencil:false, powerPreference:'high-performance' });
+    if(PG.gl){
+      PG.on = planSetup(); if(!PG.on){ PG.gl = null; return null; }
+      el.addEventListener('webglcontextlost', e => { e.preventDefault(); PG.on = false; if(plan) plan.lost(); }); el.addEventListener('webglcontextrestored', () => { PG.on = planSetup(); if(plan) plan.found(); });
+    }
+  }
+  return PG.gl;
+}
+function planSetup(){
+  const x = PG.gl, sh = (t, s) => { const o = x.createShader(t); x.shaderSource(o, s); x.compileShader(o); return o; };
+  if(!x.getExtension('OES_element_index_uint')) return false; const dv = !!x.getExtension('OES_standard_derivatives'); PG.an = x.getExtension('EXT_texture_filter_anisotropic');
+  const prog = (v, f, at) => { const p = x.createProgram(); x.attachShader(p, sh(x.VERTEX_SHADER, v)); x.attachShader(p, sh(x.FRAGMENT_SHADER, f)); at.forEach((n, i) => x.bindAttribLocation(p, i, n)); x.linkProgram(p); if(!x.getProgramParameter(p, x.LINK_STATUS)) return null; const u = {}; for(let i = 0, n = x.getProgramParameter(p, x.ACTIVE_UNIFORMS); i < n; i++){ const a = x.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = x.getUniformLocation(p, a); } return { p, u }; };
+  /* f = solid (its inside shows as a cut face), whole (never cut), group (tall furniture: whole while it stands at the back), plain (0 surface, 1 cut face, 2 glass) */
+  PG.room = prog('attribute vec3 p;attribute vec2 t;attribute vec4 f;uniform mat4 M;uniform vec4 o,c;uniform float g[16];varying vec2 u;varying vec3 h;varying vec2 k;void main(){vec3 P=o.xyz+p*o.w;u=t;h=vec3(P.y,c.x*P.x+c.y*P.z+c.z,f.y>.5?9.:f.z>.5?g[int(f.z)]:0.);k=vec2(f.x,f.w);gl_Position=M*vec4(P,1.);}',
+    (dv ? '#extension GL_OES_standard_derivatives:enable\n' : '') + 'precision highp float;varying vec2 u;varying vec3 h;varying vec2 k;uniform sampler2D s;uniform vec3 cap,gls;uniform vec2 l;uniform float A;void main(){float d=clamp(h.y,l.x,l.y)+h.z-h.x;' + (dv ? 'float a=clamp(d/max(fwidth(d),1e-6)+.5,0.,1.);' : 'float a=step(0.,d);') + 'if(a<=.02)discard;vec3 c=k.y>1.5?gls:k.y>.5||(!gl_FrontFacing&&k.x>.5)?cap:texture2D(s,u).rgb;gl_FragColor=vec4(c,A*(A<1.?step(.5,a):a));}', ['p','t','f']);
+  PG.back = prog('attribute vec2 p;void main(){gl_Position=vec4(p,1.,1.);}', 'precision highp float;uniform vec3 a,b;uniform vec4 r;void main(){vec2 d=gl_FragCoord.xy-r.xy;gl_FragColor=vec4(mix(a,b,clamp(length(d)/r.z,0.,1.))+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1.);}', ['p']);
+  if(!PG.room || !PG.back) return false; PG.quad = x.createBuffer(); x.bindBuffer(x.ARRAY_BUFFER, PG.quad); x.bufferData(x.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), x.STATIC_DRAW);
+  x.enable(x.DEPTH_TEST); x.depthFunc(x.LEQUAL); x.blendFunc(x.SRC_ALPHA, x.ONE_MINUS_SRC_ALPHA); return true;
+}
+function Spin(room, start, bare){
+  const el = $('plan'), x = planGl(el), box = $('ptags'), C = room.cam, tn = Math.tan(C.fov*R/2), LO = 8, HI = 90;
+  const names = room.views.filter(v => v.tag).map(v => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tag'; b.style.visibility = 'hidden'; b.addEventListener('click', () => view(v.id)); return { v, b, w:0, h:0, ox:0, oy:0 }; });
+  const dims = (room.dims || []).map(v => { const b = document.createElement('span'), l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); b.className = 'dim'; return { v, b, l, w:0, h:0 }; });
+  const rest0 = start - 30; let az = rest0, gz = az, tilt = C.el, gt = tilt, z = 1, fx = 0, fy = 0, run = 0, run2 = 0, asked = false, dead = false, set = bare ? '-n' : '', lastT = 0, touchT = 0, fresh = true, shown = false;
+  box.textContent = ''; if(dims.length){ const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'dims'); for(const o of dims) s.appendChild(o.l); box.appendChild(s); for(const o of dims) box.appendChild(o.b); } for(const o of names) box.appendChild(o.b);
+  const file = f => BASE + 'over/' + room.id + f + '?v=' + OVER, rest = ms => new Promise(r => setTimeout(r, ms)), tries = f => f().catch(() => rest(700).then(f)).catch(() => rest(1800).then(f));
+  const get = (u, as) => tries(() => fetch(u).then(r => { if(!r.ok) throw new Error(r.status); return r[as](); }));
+
+  /* the still picture: first thing to see, gone once the model stands there */
+  let still = null, want2 = null; const photo = () => new Promise(ok => { still = document.createElement('img'); still.className = 'still'; still.alt = ''; still.decoding = 'async'; still.onload = () => ok(1); still.onerror = () => ok(0); box.before(still); still.src = file((want2 === null ? set : want2) + '.webp'); });
+
+  /* the model */
+  let mesh = null, bufs = null; const tex = {};                    // tex[set] = { t, w, busy }
+  const unzip = b => { const h = new Uint8Array(b); return h[0] !== 0x1f || h[1] !== 0x8b ? b : window.DecompressionStream ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : inflate(h).buffer; };
+  function read(b){                                               // columns of small differences -> points, places on the surface, flags, triangles
+    const u8 = new Uint8Array(b), hl = new DataView(b).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(u8.subarray(8, 8 + hl))), n = H.nv, ni = H.cnt.reduce((a, c) => a + c, 0), V = new ArrayBuffer(n*16), s = new Int16Array(V), t = new Uint16Array(V), f = new Uint8Array(V), I = new Uint32Array(ni); let o = 8 + hl;
+    for(let c = 0; c < 5; c++){ const to = c < 3 ? c : c + 1; let v = 0; for(let i = 0; i < n; i++){ const d = u8[o + i] | u8[o + n + i] << 8; v = (v + (d & 1 ? -((d + 1) >> 1) : d >> 1)) & 65535; t[i*8 + to] = c < 3 ? v : v << 3 | v >> 10; } o += 2*n; }
+    for(let c = 0; c < 4; c++){ for(let i = 0; i < n; i++) f[i*16 + 12 + c] = u8[o + i]; o += n; }
+    let hw = 0; for(let i = 0; i < ni; i++){ const v = hw - (u8[o + i] | u8[o + ni + i] << 8 | u8[o + 2*ni + i] << 16); I[i] = v; if(v === hw) hw++; } return { H, V, I };
+  }
+  function upload(){ if(!mesh || !PG.on) return; const v = x.createBuffer(), i = x.createBuffer(); x.bindBuffer(x.ARRAY_BUFFER, v); x.bufferData(x.ARRAY_BUFFER, mesh.V, x.STATIC_DRAW); x.bindBuffer(x.ELEMENT_ARRAY_BUFFER, i); x.bufferData(x.ELEMENT_ARRAY_BUFFER, mesh.I, x.STATIC_DRAW); bufs = { v, i }; }
+  function image(b){ return new Promise((ok, no) => { const p = new Image(), u = URL.createObjectURL(b); p.onload = () => { URL.revokeObjectURL(u); ok(p); }; p.onerror = () => { URL.revokeObjectURL(u); no(new Error('picture')); }; p.src = u; }); }
+  const unpack = async b => { if(window.createImageBitmap){ try{ return await createImageBitmap(b); }catch(e){} } return image(b); };
+  function skin(s, big){                                          // the surface: 2048 first, 4096 for a computer or when someone looks closer
+    const k = big ? '4k' : '2k', o = tex[s] = tex[s] || { t:null, w:0, ask:{} }; if(o.ask[k]) return o.ask[k];
+    return o.ask[k] = get(file(s + '-' + k + '.webp'), 'blob').then(unpack).then(async p => {
+      const gone = () => dead || !PG.on || p.width <= o.w; if(gone()){ if(p.close) p.close(); return; }
+      const t = x.createTexture(), W = p.width, on = () => { x.activeTexture(x.TEXTURE0); x.bindTexture(x.TEXTURE_2D, t); }; on();
+      if(big && p.close){                                         // handed over in strips, one per frame, while nothing moves
+        x.texImage2D(x.TEXTURE_2D, 0, x.RGB, W, W, 0, x.RGB, x.UNSIGNED_BYTE, null);
+        for(let y = 0; y < W; y += 128){ while(!dead && (performance.now() - touchT < 160 || run2)) await rest(60); const b = await createImageBitmap(p, 0, y, W, 128); await new Promise(r => requestAnimationFrame(r)); if(gone()){ b.close(); p.close(); if(!dead && PG.on) x.deleteTexture(t); return; } on(); x.texSubImage2D(x.TEXTURE_2D, 0, 0, y, x.RGB, x.UNSIGNED_BYTE, b); b.close(); }
+      }else x.texImage2D(x.TEXTURE_2D, 0, x.RGB, x.RGB, x.UNSIGNED_BYTE, p);
+      x.generateMipmap(x.TEXTURE_2D);
+      x.texParameteri(x.TEXTURE_2D, x.TEXTURE_MIN_FILTER, x.LINEAR_MIPMAP_LINEAR); x.texParameteri(x.TEXTURE_2D, x.TEXTURE_WRAP_S, x.CLAMP_TO_EDGE); x.texParameteri(x.TEXTURE_2D, x.TEXTURE_WRAP_T, x.CLAMP_TO_EDGE); if(PG.an) x.texParameterf(x.TEXTURE_2D, PG.an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, x.getParameter(PG.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      if(o.t) x.deleteTexture(o.t); o.t = t; o.w = p.width; if(p.close) p.close(); draw();
+    }).catch(e => { o.ask[k] = null; throw e; });
+  }
+  const sharp = () => { if(live && !soft && !(navigator.deviceMemory <= 3) && x.getParameter(x.MAX_TEXTURE_SIZE) >= 4096 && (fine || z > 1.3) && tex[set] && tex[set].w && tex[set].w < 4096) skin(set, 1).catch(() => {}); };
+  let live = false, born = 0, fail = null;                                   // live = the model stands there
+  const wake = () => skin(set).then(() => {
+    if(dead || live || !PG.on || !mesh) return; upload(); live = true; born = performance.now(); fresh = true; el.style.objectPosition = ''; draw(); if(fine) setTimeout(sharp, 1900);
+    if(still){ const s = still; still = null; requestAnimationFrame(() => requestAnimationFrame(() => { s.style.opacity = 0; setTimeout(() => s.remove(), 350); })); }
+  });
+  const model = !x ? Promise.reject(new Error('no graphics')) : Promise.all([get(file('.bin'), 'arrayBuffer').then(unzip).then(b => { mesh = read(b); }), skin(set)]).then(() => rest(0)).then(wake);
+  model.catch(e => { fail = e; });
+  const seen = photo(), first = Promise.race([seen.then(ok => ok ? null : model), model.catch(() => seen.then(ok => { if(!ok) throw fail; }))]).then(() => null);
+  model.then(() => rest(420)).then(() => { if(!dead && live && over && !inside && shown && !calm && !run2 && !T.size && performance.now() - touchT > 400 && z === 1) intro(); }, () => {});      // the model's first frames cost time: it starts turning after them
+
+  let sa = 0, ca = 1, se = 0, ce = 1; const face = () => { sa = Math.sin(az*R); ca = Math.cos(az*R); se = Math.sin(tilt*R); ce = Math.cos(tilt*R); };
+  function at(p){ const u = p[0] - C.t[0], w = p[1] - C.t[1], t = p[2] - C.t[2], q = -u*sa - t*ca, d = C.d + q*ce - w*se; return [(u*ca - t*sa)/d/tn, -(q*se + w*ce)/d/tn]; }
+  let geo = null, geoT = 0, place = null;
+  function size(){                                                // where the room sits: beside the title card, on a phone between the card and the buttons
+    const now = performance.now(); if(geo && now - geoT < 400) return geo; geoT = now;
+    const w = stage.clientWidth, h = stage.clientHeight, tall = h > w, card = $('roomcard').getBoundingClientRect(), wall = [card, $('lang').getBoundingClientRect()], low = document.querySelector('.bottom').getBoundingClientRect().top;
+    if(!tall){ const pn = $('seg'), base = Math.min($('rail').getBoundingClientRect().top, pn && pn.offsetHeight ? pn.getBoundingClientRect().top : h), s = Math.min(w, base - 28); return geo = { w, h, s:dims.length ? s*.94 : s, wall, low, cx:w/2 + Math.max(0, Math.min(110, (1400 - w)*.3, (w - s)/2)), cy:(base - 10)/2 }; }
+    const s = Math.max(w*.8, Math.min(w*1.05, low - card.bottom + 50)); return geo = { w, h, s, wall, low, cx:w/2, cy:Math.min((card.bottom + low)/2, low - s*.4) };
+  }
+  const fit1 = () => { const k = Math.max(0, Math.min(1, (tilt - 52)/38)); return stage.clientWidth > stage.clientHeight ? 1 - .1*k : 1; };      // seen from above the room is longer: a little smaller on a wide screen
+  const draw = () => { if(!asked && !dead){ asked = true; requestAnimationFrame(paint); } };
+  let hue = null; const hues = () => { const c = getComputedStyle(document.documentElement), f = n => { const m = c.getPropertyValue(n).trim().match(/^#(..)(..)(..)$/); return m ? m.slice(1).map(v => parseInt(v, 16)/255) : [.92, .94, .96]; }; return hue = [f('--bg2'), f('--bg')]; };
+  const near = a => az + norm(a - az); let slow = 0, q1 = 1; const lift = new Float32Array(16);         // lift: how far each tall piece of furniture is let through the cut (0..1, eased)
+  function picture(G, dt, moving){
+    if(!PG.on) return;
+    const k = Math.min(window.devicePixelRatio || 1, soft ? 1 : 2)*(moving ? q1 : 1), W = Math.round(G.w*k), Hh = Math.round(G.h*k); if(el.width !== W || el.height !== Hh){ el.width = W; el.height = Hh; }
+    x.viewport(0, 0, W, Hh); x.clear(x.DEPTH_BUFFER_BIT); x.disable(x.BLEND); const [b2, b1] = hue || hues();
+    x.useProgram(PG.back.p); x.depthMask(false); x.bindBuffer(x.ARRAY_BUFFER, PG.quad); x.enableVertexAttribArray(0); x.disableVertexAttribArray(1); x.disableVertexAttribArray(2); x.vertexAttribPointer(0, 2, x.FLOAT, false, 0, 0); x.uniform3fv(PG.back.u.a, b2); x.uniform3fv(PG.back.u.b, b1); x.uniform4f(PG.back.u.r, W/2, Hh*.54, Math.hypot(W/2, Hh*.54)*.72, 0); x.drawArrays(x.TRIANGLES, 0, 3); x.depthMask(true); if(!live || !bufs || !tex[set] || !tex[set].t) return; const H = mesh.H; let more = false;
+    /* the eye: turned by az, raised by tilt, looking at the middle of the room; then shifted to its place on the page */
+    const u = PG.room.u, s = G.s*z, sx = s/G.w, sy = s/G.h, ox = (G.cx - fx*z)/G.w*2 - 1, oy = 1 - (G.cy - fy*z)/G.h*2, n = Math.max(1, C.d - 9), f = C.d + 9, [tx, ty, tz] = C.t;
+    const X = [ca, 0, -sa], Y = [-sa*se, ce, -ca*se], D = [-sa*ce, -se, -ca*ce], row = v => -(v[0]*tx + v[1]*ty + v[2]*tz), dx = row(X), dy = row(Y), dw = row(D) + C.d, A = (f + n)/(f - n), B = -2*f*n/(f - n), M = new Float32Array(16);
+    for(let i = 0; i < 4; i++){ const a = i < 3 ? X[i] : dx, b = i < 3 ? Y[i] : dy, w = i < 3 ? D[i] : dw; M[i*4] = a*sx/tn + w*ox; M[i*4 + 1] = b*sy/tn + w*oy; M[i*4 + 2] = w*A + (i === 3 ? B : 0); M[i*4 + 3] = w; }
+    const off = H.mid + H.slope*(sa*tx + ca*tz); H.clusters.forEach((b, i) => { const on = off - H.slope*(sa*(b[0] + b[1])/2 + ca*(b[2] + b[3])/2) > H.tall ? 1 : 0, d = on - lift[i + 1]; if(!d) return; if(fresh || calm || Math.abs(d) < .01) lift[i + 1] = on; else{ lift[i + 1] += d*(1 - Math.exp(-dt/110)); more = true; } });
+    x.useProgram(PG.room.p); x.bindBuffer(x.ARRAY_BUFFER, bufs.v); x.bindBuffer(x.ELEMENT_ARRAY_BUFFER, bufs.i); for(const i of [0, 1, 2]) x.enableVertexAttribArray(i); x.vertexAttribPointer(0, 3, x.SHORT, false, 16, 0); x.vertexAttribPointer(1, 2, x.UNSIGNED_SHORT, true, 16, 8); x.vertexAttribPointer(2, 4, x.UNSIGNED_BYTE, false, 16, 12);
+    x.uniformMatrix4fv(u.M, false, M); x.uniform4f(u.o, H.lo[0], H.lo[1], H.lo[2], H.sc); x.uniform4f(u.c, -H.slope*sa, -H.slope*ca, off, 0); x.uniform1fv(u.g, lift.map(v => v*2.4)); x.uniform2f(u.l, H.low, H.hi); x.uniform3fv(u.cap, H.cap.map(v => v/255)); x.uniform3fv(u.gls, H.glass.map(v => v/255)); x.uniform1i(u.s, 0); x.uniform1f(u.A, 1);
+    x.activeTexture(x.TEXTURE0); x.bindTexture(x.TEXTURE_2D, tex[set].t); x.enable(x.SAMPLE_ALPHA_TO_COVERAGE); const [c0, c1, c2, c3] = H.cnt, part = (a, n) => { if(n) x.drawElements(x.TRIANGLES, n, x.UNSIGNED_INT, a*4); };
+    if(set) { part(0, c0); part(c0 + c1, c2); } else part(0, c0 + c1); x.disable(x.SAMPLE_ALPHA_TO_COVERAGE); x.enable(x.BLEND); x.depthMask(false); x.uniform1f(u.A, .16); part(c0 + c1 + c2, c3); x.depthMask(true); x.disable(x.BLEND); if(more) draw();
+  }
+  let prev = 0;
+  function paint(now){
+    asked = false; if(dead || !stage.classList.contains('over')) return; const gapT = lastT ? now - lastT : 0, dt = Math.min(50, Math.max(1, gapT && gapT < 200 ? gapT : 16)); lastT = now; let more = false; const az0 = az, t0 = tilt, z0 = z;
+    if(!run2 && live){                                            // follow the finger
+      const e = calm ? 1 : 1 - Math.exp(-dt/34), d = gz - az, d2 = gt - tilt; if(Math.abs(d) + Math.abs(d2) < .02){ az = gz; tilt = gt; }else{ az += d*e; tilt += d2*e; more = true; } if(performance.now() - touchT < 200) more = true;
+    }
+    const G0 = size(), e1 = fresh || calm || !place ? 1 : 1 - Math.exp(-dt/90); if(!place) place = {};
+    for(const k of ['s','cx','cy']){ const d = G0[k] - (place[k] || 0); if(e1 === 1 || Math.abs(d) < .3) place[k] = G0[k]; else{ place[k] += d*e1; more = true; } } const G = { ...G0, ...place }; G.s *= fit1(); const { w, h, s, cx, cy } = G;
+    face(); const moving = more || run2 || az !== az0 || tilt !== t0 || z !== z0;
+    if(moving && prev && gapT > 1 && gapT < 200 && now - born > 1200){ slow = slow*.9 + gapT*.1; if(slow > 26 && q1 > .5){ q1 = Math.max(.5, q1*.8); slow = 17; } } else if(!moving) slow = 0; prev = moving;       // a phone that cannot keep up draws fewer dots while the room moves
+    picture(G, dt, moving); if(q1 < 1 && moving && !more && !run2) more = true;
+    const X = cx - fx*z, Y = cy - fy*z; if(still){ still.style.width = still.style.height = s*z + 'px'; still.style.transform = 'translate(' + (X - s*z/2).toFixed(1) + 'px,' + (Y - s*z/2).toFixed(1) + 'px)'; }
+    const D = [];
+    for(const o of dims){                                         // sizes: only those on the side toward the eye
+      const [p0, p1] = o.v.line, on = (o.v.n[0]*sa + o.v.n[1]*ca > .2 || tilt > 80) && z < 1.3 && G0.s > 338 && !(o.v.x && w < 600), S = p => { const [u, t] = at([p[0], .02, p[1]]); return [X + u*s*z/2, Y + t*s*z/2]; };
+      o.b.style.opacity = o.l.style.opacity = on ? 1 : 0; if(!o.w){ o.w = o.b.offsetWidth; o.h = o.b.offsetHeight; }
+      const A = S(p0), B = S(p1), l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = -(B[1] - A[1])/l*6, uy = (B[0] - A[0])/l*6, c = q => q.map(t => t.toFixed(1)).join(' ');
+      o.l.setAttribute('d', 'M' + c(A) + 'L' + c(B) + 'M' + c([A[0] - ux, A[1] - uy]) + 'L' + c([A[0] + ux, A[1] + uy]) + 'M' + c([B[0] - ux, B[1] - uy]) + 'L' + c([B[0] + ux, B[1] + uy]));
+      const mx = Math.max(o.w/2 + 5, Math.min(w - o.w/2 - 5, (A[0] + B[0])/2)), my = Math.min(G.low - o.h/2 - 4, (A[1] + B[1])/2); if(on) D.push({ x:mx, y:my, o }); o.b.style.transform = 'translate(' + (mx - o.w/2).toFixed(1) + 'px,' + (my - o.h/2).toFixed(1) + 'px)';
+    }
+    /* names: moved apart where they would cover each other; a name glides when it has to make room */
+    const L = names.filter(o => !(o.v.x && set)).map(o => { if(!o.w){ o.w = o.b.offsetWidth; o.h = o.b.offsetHeight; } const [u, t] = at(o.v.tag); const px = X + u*s*z/2, py = Y + t*s*z/2; return { o, x:px, y:py, px, py }; });
+    for(let r = 0; r < 60; r++){
       let hit = false; const push = (A, dx, dy, sx, sy) => { hit = true; if(dx < dy) A.x += sx*dx; else A.y += sy*dy; };
       for(let p = 0; p < L.length; p++) for(let t = p + 1; t < L.length; t++){ const A = L[p], B = L[t], dx = (A.o.w + B.o.w)/2 + 4 - Math.abs(A.x - B.x), dy = (A.o.h + B.o.h)/2 + 4 - Math.abs(A.y - B.y); if(dx > .5 && dy > .5){ const sx = A.x <= B.x ? -.5 : .5, sy = A.y <= B.y ? -.5 : .5; push(A, dx, dy, sx, sy); push(B, dx, dy, -sx, -sy); } }
+      for(const A of L) for(const B of D){ const dx = (A.o.w + B.o.w)/2 + 4 - Math.abs(A.x - B.x), dy = (A.o.h + B.o.h)/2 + 4 - Math.abs(A.y - B.y); if(dx > .5 && dy > .5) push(A, dx, dy, A.x < B.x ? -1 : 1, A.y <= B.y ? -1 : 1); }
       /* and clear of the title card, the language buttons, the buttons below and the edges */
-      for(const A of L){ wall.forEach((q, c) => { const dx = c ? A.x + A.o.w/2 + 6 - q.left : q.right + 6 - A.x + A.o.w/2, dy = q.bottom + 6 - A.y + A.o.h/2; if(dx > .5 && dy > .5) push(A, dx, dy, c ? -1 : 1, 1); });
-        const hx = A.o.w/2 + 5, x = Math.max(hx, Math.min(w - hx, A.x)), y = Math.min(low - A.o.h/2 - 4, A.y); if(Math.abs(x - A.x) + Math.abs(y - A.y) > .5) hit = true; A.x = x; A.y = Math.max(A.o.h/2 + 4, y); }
+      for(const A of L){ G.wall.forEach((q, c) => { const dx = c ? A.x + A.o.w/2 + 6 - q.left : q.right + 6 - A.x + A.o.w/2, dy = q.bottom + 6 - A.y + A.o.h/2; if(dx > .5 && dy > .5) push(A, dx, dy, c ? -1 : 1, 1); });
+        const hx = A.o.w/2 + 5, x1 = Math.max(hx, Math.min(w - hx, A.x)), y1 = Math.min(G.low - A.o.h/2 - 4, A.y); if(Math.abs(x1 - A.x) + Math.abs(y1 - A.y) > .5) hit = true; A.x = x1; A.y = Math.max(A.o.h/2 + 4, y1); }
       if(!hit) break;
     }
-    for(const { o, x, y, px, py } of L){ o.b.style.visibility = z > 1.05 && (px < 0 || px > w || py < 0 || py > h) ? 'hidden' : ''; o.b.style.transform = 'translate(' + (x - o.w/2).toFixed(1) + 'px,' + (y - o.h/2).toFixed(1) + 'px)'; }
+    /* no room for all of them: the ones that still cover another are left out for now (their buttons below are always there) */
+    const put = []; for(const A of L){ const hit = (B, q) => (A.o.w + B.w)/2 - Math.abs(A.x - B.x) > q && (A.o.h + B.h)/2 - Math.abs(A.y - B.y) > q, q = A.o.out ? 0 : 1.2, out = !!A.o.w && (put.some(B => hit({ x:B.x, y:B.y, w:B.o.w, h:B.o.h }, q)) || D.some(B => hit({ x:B.x, y:B.y, w:B.o.w, h:B.o.h }, q)) || G.wall.some(B => hit({ x:(B.left + B.right)/2, y:(B.top + B.bottom)/2, w:B.width, h:B.height }, q))); if(!out) put.push(A); if(out !== !!A.o.out){ A.o.out = out; A.o.b.classList.toggle('gone', out); } }
+    const ease = fresh || calm ? 1 : 1 - Math.exp(-dt/90); fresh = false;
+    for(const { o, x:tx, y:ty, px, py } of L){
+      const dx = tx - px - o.ox, dy = ty - py - o.oy; if(Math.abs(dx) + Math.abs(dy) > .4){ o.ox += dx*ease; o.oy += dy*ease; more = true; }else{ o.ox = tx - px; o.oy = ty - py; }
+      o.b.style.visibility = z > 1.05 && (px < 0 || px > w || py < 0 || py > h) ? 'hidden' : ''; o.b.style.transform = 'translate(' + (px + o.ox - o.w/2).toFixed(1) + 'px,' + (py + o.oy - o.h/2).toFixed(1) + 'px)';
+    }
+    if(more || run2) draw();
   }
-  function move(to, ms, cb){                                     // glide to a direction, a closeness and a point in the middle
-    const id = ++run, a0 = az, da = to.az === undefined ? 0 : norm(to.az - az), z0 = z, x0 = fx, y0 = fy, t0 = performance.now(); if(calm) ms = 1;
-    (function go(){ if(id !== run || dead) return; const k = Math.min(1, (performance.now() - t0)/ms), e = k*k*(3 - 2*k); az = a0 + da*e; z = z0*Math.pow(to.z/z0, e); fx = x0 + (to.x - x0)*e; fy = y0 + (to.y - y0)*e; draw(); if(k < 1) requestAnimationFrame(go); else if(cb) cb(); })();
+  function move(to, ms, cb){                                     // glide to a direction, a height, a closeness and a point in the middle
+    const id = run2 = ++run, a0 = az, da = to.az === undefined ? 0 : to.az - az, h0 = tilt, dh = to.tilt === undefined ? 0 : to.tilt - tilt, z0 = z, x0 = fx, y0 = fy, t0 = performance.now(); if(calm) ms = 1;
+    (function go(){ if(id !== run || dead) return; const k = Math.min(1, (performance.now() - t0)/ms), e = k*k*(3 - 2*k); az = gz = a0 + da*e; tilt = gt = h0 + dh*e; z = z0*Math.pow(to.z/z0, e); fx = x0 + (to.x - x0)*e; fy = y0 + (to.y - y0)*e; if(k >= 1) run2 = 0; draw(); if(k < 1) requestAnimationFrame(go); else if(cb) cb(); })();
   }
-  const spot = (p, a) => { const [x, y] = at([p[0], p[1] - .5, p[2]], a*R), s = size().s; return { x:x*s/2, y:y*s/2 }; };
-  const clamp = () => { const m = size().s/2*(1 - 1/z); fx = Math.max(-m, Math.min(m, fx)); fy = Math.max(-m, Math.min(m, fy)); };
-  const resume = () => { paused = false; while(idle){ idle--; next(); } };
+  const halt = () => { run++; run2 = 0; touchT = performance.now(); };
+  const spot = (p, a, e) => { const k = [az, tilt]; az = a; tilt = e; face(); const [u, t] = at([p[0], p[1] - .5, p[2]]), s = size().s*fit1(); [az, tilt] = k; face(); return { x:u*s/2, y:t*s/2 }; };
+  const clamp = () => { const m = size().s*fit1()/2*(1 - 1/z); fx = Math.max(-m, Math.min(m, fx)); fy = Math.max(-m, Math.min(m, fy)); };
+  const intro = () => move({ az:start, z:1, x:0, y:0 }, 1700);
+  if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if(dead) return; for(const o of names.concat(dims)) o.w = 0; geo = null; draw(); });      // the names were measured in the spare font
   return {
-    first, draw, resume, end(){ dead = true; run++; box.textContent = ''; g.clearRect(0, 0, el.width, el.height); }, hide(){ run++; },
-    words(){ for(const o of names){ o.b.textContent = o.v[lang]; o.w = 0; } draw(); },
-    show(from){ resume(); if(from){ az = -from.yaw; z = 3; const p = spot(from.pos, az); fx = p.x; fy = p.y; move({ z:1, x:0, y:0 }, 620); }
-      else{ z = 1; fx = fy = 0; draw(); if(!calm){ az = start - 3*step; move({ az:start, z:1, x:0, y:0 }, 1500); } } },
-    enter(to, cb){ paused = true; const a = az + norm(-to.yaw - az); move({ az:a, z:3.4, ...spot(to.pos, a) }, 620, cb); },
+    first, ready:model, draw, resume(){}, lost(){                                                 // the phone took the graphics away: the still picture stands in until they are back
+      bufs = null; for(const k in tex) delete tex[k]; live = false; el.style.objectPosition = '-9999px 0'; if(dead) return; if(!still) photo(); run++; run2 = 0; az = gz = rest0; tilt = gt = C.el; z = 1; fx = fy = 0; fresh = true; draw(); }, found(){ if(mesh) wake().catch(() => {}); }, relay(){ geo = hue = null; draw(); }, resize(){ geo = hue = null; draw(); },
+    end(){ dead = true; run++; if(still) still.remove(); if(x && PG.on){ if(bufs){ x.deleteBuffer(bufs.v); x.deleteBuffer(bufs.i); } for(const k in tex) if(tex[k].t) x.deleteTexture(tex[k].t); } box.textContent = ''; }, hide(){ run++; run2 = 0; },
+    words(){ for(const o of names.concat(dims)){ o.b.textContent = o.v[lang]; o.w = 0; } for(const o of names) o.b.style.display = o.v.x && set ? 'none' : ''; geo = null; fresh = true; draw(); },
+    extras(on){ const s = on ? '' : '-n'; if(s === (want2 === null ? set : want2)) return; if(still) still.src = file(s + '.webp'); const me = this; want2 = s; skin(s).then(() => { if(dead || want2 !== s) return; set = s; me.words(); sharp(); }, () => {}); for(const o of names) o.b.style.display = o.v.x && s ? 'none' : ''; },
+    show(from){ lastT = 0; geo = null; fresh = true; if(from){ shown = true; az = gz = live ? near(-from.yaw) : rest0; z = 3; const p = spot(from.pos, az, tilt); fx = p.x; fy = p.y; move({ z:1, x:0, y:0 }, 620); }
+      else{ z = 1; fx = fy = 0; draw(); if(!shown){ shown = true; if(live && !calm) intro(); } } },
+    enter(to, cb){ const a = live ? az + norm(-to.yaw - az) : az; move({ az:a, z:3.4, ...spot(to.pos, a, tilt) }, 620, cb); },
     back(){ move({ z:1, x:0, y:0 }, 400); },
-    drag(dx, dy){ run++; az -= dx*(z > 1 ? .4/Math.sqrt(z) : .4); fy -= dy/z; clamp(); draw(); },
-    zoom(k){ run++; z = Math.max(1, Math.min(3.2, z*k)); clamp(); draw(); }
+    drag(dx, dy){ halt(); if(!live) return; const k = z > 1 ? .4/Math.sqrt(z) : .4; gz -= dx*k; gt = Math.max(LO, Math.min(HI, gt + dy*k)); draw(); },
+    pan(dx, dy){ halt(); fx -= dx/z; fy -= dy/z; clamp(); draw(); },
+    zoom(k, px, py){ halt(); const z0 = z; z = Math.max(1, Math.min(4, z*k)); if(px !== undefined){ const G = size(); fx += (px - G.cx)*(1/z0 - 1/z); fy += (py - G.cy)*(1/z0 - 1/z); } clamp(); sharp(); draw(); },
+    get probe(){ return { az, gz, tilt, z, live, set, q:q1, tex:tex[set] ? tex[set].w : 0, tris:mesh ? mesh.I.length/3 : 0 }; }
   };
 }
-function loadPlan(){ return planP || (plan = Spin(ROOM, ROOM.cam.start), plan.words(), planP = plan.first.catch(e => { plan.end(); plan = planP = null; throw e; })); }
+function loadPlan(){ return planP || (plan = Spin(ROOM, ROOM.cam.start, typeof bare !== 'undefined' && bare), plan.words(), planP = plan.first.catch(e => { plan.end(); plan = planP = null; throw e; })); }
 function goOver(){
   if(over || S.cur === 'overview' && inside === 'wait') return;
   const from = pos && !inside ? { pos:[ROOM.pts[pos].x, eye(ROOM.pts[pos]), ROOM.pts[pos].z], yaw } : null;
   ++seq; anim++; stop(); redo = 0; S.cur = 'overview'; S.mode = 'orbit'; inside = 'wait'; sync(); const slow = setTimeout(() => { if(inside === 'wait') say(UI[lang].load, 0); }, 350);
   return loadPlan().then(() => {
-    clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; over = true; if(hint.dataset.load || hint.dataset.err) quiet();
+    clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; over = true; quiet();
     stage.classList.remove('fly'); stage.classList.add('over'); plan.show(from); document.documentElement.setAttribute('data-ready', '1');
-    if(!told){ told = 1; setTimeout(() => { if(over && !inside && free()) say(UI[lang].turn, 6000); }, 500); }
+    const me = plan, wait = setTimeout(() => { if(plan === me && over && !inside && free()) say(UI[lang].load, 0); }, 700), done = () => { clearTimeout(wait); if(plan === me && over && hint.dataset.load) quiet(); };   // the still picture is there, the model still on its way
+    me.ready.then(() => { done(); if(!told){ told = 1; setTimeout(() => { if(over && !inside && free()) say(UI[lang].turn, 6000); }, 500); } }, done);
   }, e => { clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; if(pos){ S.cur = ''; S.mode = 'fly'; sync(); say(UI[lang].fail, -1); redo = 1; }else view('entry'); throw e; });
 }
 function stepIn(k, y, e, f){                                    // from the overview: fly there while the picture loads underneath, then cross-fade
@@ -454,12 +581,12 @@ if(Object.keys(ROOMS).length > 1){
 tags.addEventListener('click', e => { const b = e.target.closest('.tag'); if(b) walk(b.dataset.k); });
 
 /* ---- looking around: drag, pinch, wheel, arrow keys ---- */
-const T = new Map(); let pd = 0, vx = 0, vy = 0, vt = 0, glide = 0;
+const T = new Map(); let pm = [0, 0], pd = 0, vx = 0, vy = 0, vt = 0, glide = 0;
 function stop(){ glide++; vx = vy = 0; }
 function turn(dx, dy){ if(over){ plan.drag(dx, dy); return; } fast = performance.now() + 120; const s = fov/stage.clientHeight; yaw = norm(yaw - dx*s); pitch = Math.max(-85, Math.min(85, pitch + dy*s)); draw(); }
 let past = 1, pastT = 0;                                          // zooming out beyond the widest view leads to the overview
-function zoom(k){                                               // k > 1 = closer
-  if(over){ plan.zoom(k); return; }
+function zoom(k, px, py){                                               // k > 1 = closer
+  if(over){ const r = stage.getBoundingClientRect(); plan.zoom(k, px === undefined ? px : px - r.left, py - r.top); return; }
   anim++; fast = performance.now() + 160; const n = performance.now(); if(k > 1 || n - pastT > 900) past = 1; pastT = n;
   if(k < 1 && fov >= 99.5){ past *= k; if(past < .72){ past = 1; T.clear(); stage.classList.remove('drag'); view('overview'); return; } }
   fov = Math.max(35, Math.min(100, fov/k)); draw();
@@ -471,31 +598,31 @@ document.addEventListener('gesturestart', e => e.preventDefault(), { passive:fal
 for(const el of [tags, $('ptags')]) el.addEventListener('click', e => { if(moved && e.detail){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 addEventListener('pointermove', e => {
   const o = T.get(e.pointerId); if(!o) return; if(from0 && Math.hypot(e.clientX - from0[0], e.clientY - from0[1]) > 7) moved = true; const dx = e.clientX - o[0], dy = e.clientY - o[1]; T.set(e.pointerId, [e.clientX, e.clientY]);
-  if(T.size === 1){ turn(dx, dy); const n = performance.now(), dt = Math.max(8, n - vt); vt = n; vx = vx*.6 + dx/dt*.4; vy = vy*.6 + dy/dt*.4; }
-  else if(T.size === 2){ const [a, b] = [...T.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if(pd) zoom(d/pd); pd = d; }
+  if(T.size === 1){ turn(dx, dy); const n = e.timeStamp, dt = Math.max(8, n - vt); vt = n; vx = vx*.6 + dx/dt*.4; vy = vy*.6 + dy/dt*.4; }
+  else if(T.size === 2){ const [a, b] = [...T.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2; if(pd){ if(over) plan.pan(mx - pm[0], my - pm[1]); zoom(d/pd, mx, my); } pd = d; pm = [mx, my]; }
 });
 const up = e => {
-  if(!T.delete(e.pointerId)) return; pd = 0; vt = T.size ? 0 : vt; if(T.size) return; stage.classList.remove('drag');
-  if(calm || performance.now() - vt > 60 || Math.hypot(vx, vy) < .08) return;
+  if(!T.delete(e.pointerId)) return; pd = 0; vt = T.size ? 0 : vt; if(T.size) return; stage.classList.remove('drag'); if(over) plan.draw();
+  if(calm || e.timeStamp - vt > 80 || Math.hypot(vx, vy) < .08) return;
   const id = ++glide; let t0 = performance.now();
   (function step(){ if(id !== glide) return; const n = performance.now(), dt = Math.min(40, n - t0); t0 = n; turn(vx*dt, vy*dt); const k = Math.exp(-dt/220); vx *= k; vy *= k; if(Math.hypot(vx, vy) > .01) requestAnimationFrame(step); })();
 };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
-for(const el of [stage, tags, $('ptags')]) el.addEventListener('wheel', e => { e.preventDefault(); if(hint.dataset.show === '1' && !hint.dataset.err && !hint.dataset.load) quiet(); zoom(Math.exp(-Math.max(-160, Math.min(160, e.deltaY*(e.deltaMode ? 30 : 1)))*.0014)); }, { passive:false });
+for(const el of [stage, tags, $('ptags')]) el.addEventListener('wheel', e => { e.preventDefault(); if(hint.dataset.show === '1' && !hint.dataset.err && !hint.dataset.load) quiet(); zoom(Math.exp(-Math.max(-160, Math.min(160, e.deltaY*(e.deltaMode ? 30 : 1)))*.0014), e.clientX, e.clientY); }, { passive:false });
 stage.addEventListener('keydown', e => { const k = { ArrowLeft:[40,0], ArrowRight:[-40,0], ArrowUp:[0,40], ArrowDown:[0,-40] }[e.key]; if(k){ e.preventDefault(); if(!over) anim++; turn(k[0], k[1]); }else if(e.key === '+' || e.key === '=') zoom(1.12); else if(e.key === '-') zoom(1/1.12); });
 for(const g of ['gesturestart','gesturechange']) document.addEventListener(g, e => e.preventDefault());
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cache.clear(); tex = old = null; });
 cv.addEventListener('webglcontextrestored', () => { cache.clear(); tex = old = null; if(setup() && last) go(pos || last[0], yaw, pitch, fov); });
-function fit(){ const n = stage.clientWidth < stage.clientHeight ? 92 : 74; if(n !== base){ fov = Math.max(35, Math.min(100, fov*n/base)); base = n; } for(const b of tags.children) b.w = b.offsetWidth; draw(); if(plan) plan.draw(); }
+function fit(){ const n = stage.clientWidth < stage.clientHeight ? 92 : 74; if(n !== base){ fov = Math.max(35, Math.min(100, fov*n/base)); base = n; } for(const b of tags.children) b.w = b.offsetWidth; draw(); if(plan) plan.relay(); }
 if(window.ResizeObserver) new ResizeObserver(fit).observe(stage); else addEventListener('resize', fit);
-if(window.ResizeObserver) new ResizeObserver(() => { if(plan) plan.draw(); }).observe($('roomcard'));   // the title card opened or closed: the room moves with it
+if(window.ResizeObserver) new ResizeObserver(() => { if(plan) plan.relay(); }).observe($('roomcard'));   // the title card opened or closed: the room moves with it
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
 base = fov = stage.clientWidth < stage.clientHeight ? 92 : 74;
 applyLang(); start();
 function start(){                                                // open on the overview; if it is not there in 8 seconds, start inside the room
   const id = ROOM.id, late = setTimeout(() => { if(inside === 'wait' && ROOM.id === id) view('entry'); }, 8000);
-  goOver().then(() => { clearTimeout(late); const L = Object.keys(ROOM.pts); (function next(){ const k = L.shift(); if(k && ROOM.id === id) load(url(k, 1)).catch(() => {}).then(() => setTimeout(next, 60)); })(); }, () => clearTimeout(late));
+  goOver().then(() => { clearTimeout(late); const L = Object.keys(ROOM.pts); setTimeout(function next(){ const k = L.shift(); if(k && ROOM.id === id) load(url(k, 1)).catch(() => {}).then(() => setTimeout(next, 60)); }, 2600); }, () => clearTimeout(late));
 }
 })();
 </script>

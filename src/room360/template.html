@@ -50,11 +50,14 @@ button{font-family:inherit; -webkit-tap-highlight-color:transparent}
 #plan{background:radial-gradient(circle at 50% 46%,var(--bg2),var(--bg) 72%); position:absolute; inset:0; display:block; width:100%; height:100%; opacity:0; visibility:hidden; transition:opacity .3s, visibility 0s .3s}
 .over #plan{opacity:1; visibility:visible; transition:opacity .3s}
 .tags{position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden}
+.still{position:absolute; left:0; top:0; opacity:0; pointer-events:none; user-select:none; transition:opacity .3s}
+.over ~ .still{opacity:1}
 #ptags{display:none}
 .over ~ #tags{opacity:0}
 .over ~ #tags .tag{pointer-events:none}
 .over ~ #ptags{display:block}
-#ptags .tag{visibility:visible}
+#ptags .tag{visibility:visible; transition:opacity .2s}
+#ptags .gone{opacity:0; pointer-events:none}
 .fly ~ #ptags{display:none}
 @media (max-width:599px){                                     /* phones: small names so the room stays visible; the tap area stays 44 px */
   #ptags .tag{min-height:28px; gap:5px; padding:0 10px 0 8px; font-size:12px; box-shadow:0 1px 5px rgba(10,30,36,.22)}
@@ -102,7 +105,7 @@ h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
 .chip[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:transparent}
 .chip.off{display:none}
 @media (prefers-reduced-motion:reduce){.hint{transition:none}}
-/* LINE chat only: room details start collapsed so the card does not cover the picture (the script below sets data-open) */
+/* room details start collapsed so the card does not cover the picture (the script below sets data-open) */
 .more{display:none}
 .title[data-open]{cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none}
 .title[data-open="0"] .eyebrow,.title[data-open="0"] .meta,.title[data-open="0"] .note{display:none}
@@ -145,11 +148,8 @@ h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
 </div>
 
 <script>
-/* LINE chat and very small phones: the room details card starts closed, tap to open. Everywhere else the card stays open. */
+/* The room details card starts closed everywhere so it does not cover the room; tap it to open. */
 (function(){
-  var from = (document.referrer.split('/')[2] || '').replace(/^www\./,'');
-  var small = matchMedia('(max-width:599px) and (max-height:640px)').matches;
-  if(!small && (window.self !== window.top || !/\bLine\//i.test(navigator.userAgent) || from === location.host.replace(/^www\./,''))) return;
   var card = document.getElementById('roomcard'), btn = document.getElementById('more'), label = document.getElementById('moretxt'), open = false;
   var L = { th:['ดูรายละเอียดห้อง','ย่อรายละเอียด'], en:['Room details','Hide details'], zh:['查看房间详情','收起详情'], ja:['お部屋の詳細','詳細を閉じる'] };
   function paint(){
@@ -168,16 +168,16 @@ h1{margin:6px 0 0; font:600 21px/1.15 var(--font-display); text-wrap:balance}
 /* Room data. Metres, origin = centre of the room floor, entrance side at +z.
    pts: places to stand. views: the buttons at the bottom (place + what the eye looks at + where its name floats in the overview).
    cam: the camera of the overview pictures. Pictures: <BASE>pano/<room>-<place>[-s].jpg (-s = small, shown first), <BASE>over/<room>/<nn>.webp. */
-const ROOMS = __ROOMS__, BASE = '__BASE__', VER = '__VER__', LANGS = ['th','en','zh','ja'];
+const ROOMS = __ROOMS__, BASE = '__BASE__', VER = '__VER__', OVER = VER, LANGS = ['th','en','zh','ja'];
 const R = Math.PI/180, $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), tags = $('tags'), rail = $('rail'), hint = $('hint');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
 const byWheel = fine ? 1 : 0;
 const UI = {
-  th:{ hint:'ลากเพื่อมองรอบห้อง · ซูมออกจนสุดเพื่อกลับภาพรวม', turn:'ลากเพื่อหมุนห้อง · ' + ['บีบนิ้ว','เลื่อนล้อเมาส์'][byWheel] + 'เพื่อซูม · แตะชื่อจุดเพื่อเข้าไปดู', all:'ภาพรวม', load:'กำลังโหลดภาพ', fail:'โหลดภาพไม่สำเร็จ แตะที่นี่เพื่อลองใหม่', go:'ไป', rail:'เลือกมุมที่จะดู', pick:'เลือกห้อง' },
-  en:{ hint:'Drag to look around · Zoom all the way out for the overview', turn:'Drag to turn the room · ' + ['Pinch','Scroll'][byWheel] + ' to zoom · Tap a name to step inside', all:'Overview', load:'Loading picture', fail:'The picture did not load. Tap here to try again', go:'', rail:'Choose a view', pick:'Choose a room' },
-  zh:{ hint:'拖动环顾房间 · 缩到最小返回总览', turn:'拖动旋转房间 · ' + ['双指捏合','滚动滚轮'][byWheel] + '缩放 · 点击名称进入查看', all:'房间总览', load:'图片加载中', fail:'图片加载失败，点击此处重试', go:'去', rail:'选择视角', pick:'选择房间' },
-  ja:{ hint:'ドラッグで見回す · 縮小しきると全体表示に戻ります', turn:'ドラッグで回転 · ' + ['ピンチ','スクロール'][byWheel] + 'で拡大縮小 · 名前をタップすると中に入れます', all:'全体', load:'画像を読み込み中', fail:'画像を読み込めませんでした。ここをタップして再試行', go:'', rail:'見る場所を選ぶ', pick:'お部屋を選ぶ' }
+  th:{ hint:'ลากเพื่อมองรอบห้อง · ซูมออกจนสุดเพื่อกลับภาพรวม', turn:'ลากหมุนได้ทุกทิศ · ' + ['บีบนิ้ว','เลื่อนล้อเมาส์'][byWheel] + 'เพื่อซูม · แตะชื่อจุดเพื่อเข้าไปดู', all:'ภาพรวม', load:'กำลังโหลดภาพ', fail:'โหลดภาพไม่สำเร็จ แตะที่นี่เพื่อลองใหม่', go:'ไป', rail:'เลือกมุมที่จะดู', pick:'เลือกห้อง' },
+  en:{ hint:'Drag to look around · Zoom all the way out for the overview', turn:'Drag to turn it any way · ' + ['Pinch','Scroll'][byWheel] + ' to zoom · Tap a name to step inside', all:'Overview', load:'Loading picture', fail:'The picture did not load. Tap here to try again', go:'', rail:'Choose a view', pick:'Choose a room' },
+  zh:{ hint:'拖动环顾房间 · 缩到最小返回总览', turn:'拖动可任意旋转 · ' + ['双指捏合','滚动滚轮'][byWheel] + '缩放 · 点击名称进入查看', all:'房间总览', load:'图片加载中', fail:'图片加载失败，点击此处重试', go:'去', rail:'选择视角', pick:'选择房间' },
+  ja:{ hint:'ドラッグで見回す · 縮小しきると全体表示に戻ります', turn:'ドラッグで自由に回転 · ' + ['ピンチ','スクロール'][byWheel] + 'で拡大縮小 · 名前をタップすると中に入れます', all:'全体', load:'画像を読み込み中', fail:'画像を読み込めませんでした。ここをタップして再試行', go:'', rail:'見る場所を選ぶ', pick:'お部屋を選ぶ' }
 };
 const LS = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 /* language: ?lang= from the LINE button, then this page's own, then Thai */
@@ -187,7 +187,7 @@ let lang = normLang(q.get('lang') || qh.get('lang')) || normLang(LS.get('sh-lang
 let ROOM = ROOMS[qh.get('room')] || Object.values(ROOMS)[0];
 
 const S = { mode:'fly', cur:'overview' };                       // '' = walked to another place
-window.__room = { S };
+window.__room = { S, get plan(){ return plan; } };
 let pos = '', yaw = 0, pitch = 0, fov = 74, base = 74, seq = 0, last = null;
 const eye = p => p.h || 1.45;
 const aim = (p, at) => [Math.atan2(at[0]-p.x, p.z-at[2])/R, Math.atan2(at[1]-eye(p), Math.hypot(at[0]-p.x, at[2]-p.z))/R];
@@ -310,9 +310,10 @@ function goOver(){
   const from = pos && !inside ? { pos:[ROOM.pts[pos].x, eye(ROOM.pts[pos]), ROOM.pts[pos].z], yaw } : null;
   ++seq; anim++; stop(); redo = 0; S.cur = 'overview'; S.mode = 'orbit'; inside = 'wait'; sync(); const slow = setTimeout(() => { if(inside === 'wait') say(UI[lang].load, 0); }, 350);
   return loadPlan().then(() => {
-    clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; over = true; if(hint.dataset.load || hint.dataset.err) quiet();
+    clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; over = true; quiet();
     stage.classList.remove('fly'); stage.classList.add('over'); plan.show(from); document.documentElement.setAttribute('data-ready', '1');
-    if(!told){ told = 1; setTimeout(() => { if(over && !inside && free()) say(UI[lang].turn, 6000); }, 500); }
+    const me = plan, wait = setTimeout(() => { if(plan === me && over && !inside && free()) say(UI[lang].load, 0); }, 700), done = () => { clearTimeout(wait); if(plan === me && over && hint.dataset.load) quiet(); };   // the still picture is there, the model still on its way
+    me.ready.then(() => { done(); if(!told){ told = 1; setTimeout(() => { if(over && !inside && free()) say(UI[lang].turn, 6000); }, 500); } }, done);
   }, e => { clearTimeout(slow); if(S.cur !== 'overview') return; inside = null; if(pos){ S.cur = ''; S.mode = 'fly'; sync(); say(UI[lang].fail, -1); redo = 1; }else view('entry'); throw e; });
 }
 function stepIn(k, y, e, f){                                    // from the overview: fly there while the picture loads underneath, then cross-fade
@@ -396,12 +397,12 @@ if(Object.keys(ROOMS).length > 1){
 tags.addEventListener('click', e => { const b = e.target.closest('.tag'); if(b) walk(b.dataset.k); });
 
 /* ---- looking around: drag, pinch, wheel, arrow keys ---- */
-const T = new Map(); let pd = 0, vx = 0, vy = 0, vt = 0, glide = 0;
+const T = new Map(); let pm = [0, 0], pd = 0, vx = 0, vy = 0, vt = 0, glide = 0;
 function stop(){ glide++; vx = vy = 0; }
 function turn(dx, dy){ if(over){ plan.drag(dx, dy); return; } fast = performance.now() + 120; const s = fov/stage.clientHeight; yaw = norm(yaw - dx*s); pitch = Math.max(-85, Math.min(85, pitch + dy*s)); draw(); }
 let past = 1, pastT = 0;                                          // zooming out beyond the widest view leads to the overview
-function zoom(k){                                               // k > 1 = closer
-  if(over){ plan.zoom(k); return; }
+function zoom(k, px, py){                                               // k > 1 = closer
+  if(over){ const r = stage.getBoundingClientRect(); plan.zoom(k, px === undefined ? px : px - r.left, py - r.top); return; }
   anim++; fast = performance.now() + 160; const n = performance.now(); if(k > 1 || n - pastT > 900) past = 1; pastT = n;
   if(k < 1 && fov >= 99.5){ past *= k; if(past < .72){ past = 1; T.clear(); stage.classList.remove('drag'); view('overview'); return; } }
   fov = Math.max(35, Math.min(100, fov/k)); draw();
@@ -413,31 +414,31 @@ document.addEventListener('gesturestart', e => e.preventDefault(), { passive:fal
 for(const el of [tags, $('ptags')]) el.addEventListener('click', e => { if(moved && e.detail){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 addEventListener('pointermove', e => {
   const o = T.get(e.pointerId); if(!o) return; if(from0 && Math.hypot(e.clientX - from0[0], e.clientY - from0[1]) > 7) moved = true; const dx = e.clientX - o[0], dy = e.clientY - o[1]; T.set(e.pointerId, [e.clientX, e.clientY]);
-  if(T.size === 1){ turn(dx, dy); const n = performance.now(), dt = Math.max(8, n - vt); vt = n; vx = vx*.6 + dx/dt*.4; vy = vy*.6 + dy/dt*.4; }
-  else if(T.size === 2){ const [a, b] = [...T.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if(pd) zoom(d/pd); pd = d; }
+  if(T.size === 1){ turn(dx, dy); const n = e.timeStamp, dt = Math.max(8, n - vt); vt = n; vx = vx*.6 + dx/dt*.4; vy = vy*.6 + dy/dt*.4; }
+  else if(T.size === 2){ const [a, b] = [...T.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); const mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2; if(pd){ if(over) plan.pan(mx - pm[0], my - pm[1]); zoom(d/pd, mx, my); } pd = d; pm = [mx, my]; }
 });
 const up = e => {
-  if(!T.delete(e.pointerId)) return; pd = 0; vt = T.size ? 0 : vt; if(T.size) return; stage.classList.remove('drag');
-  if(calm || performance.now() - vt > 60 || Math.hypot(vx, vy) < .08) return;
+  if(!T.delete(e.pointerId)) return; pd = 0; vt = T.size ? 0 : vt; if(T.size) return; stage.classList.remove('drag'); if(over) plan.draw();
+  if(calm || e.timeStamp - vt > 80 || Math.hypot(vx, vy) < .08) return;
   const id = ++glide; let t0 = performance.now();
   (function step(){ if(id !== glide) return; const n = performance.now(), dt = Math.min(40, n - t0); t0 = n; turn(vx*dt, vy*dt); const k = Math.exp(-dt/220); vx *= k; vy *= k; if(Math.hypot(vx, vy) > .01) requestAnimationFrame(step); })();
 };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
-for(const el of [stage, tags, $('ptags')]) el.addEventListener('wheel', e => { e.preventDefault(); if(hint.dataset.show === '1' && !hint.dataset.err && !hint.dataset.load) quiet(); zoom(Math.exp(-Math.max(-160, Math.min(160, e.deltaY*(e.deltaMode ? 30 : 1)))*.0014)); }, { passive:false });
+for(const el of [stage, tags, $('ptags')]) el.addEventListener('wheel', e => { e.preventDefault(); if(hint.dataset.show === '1' && !hint.dataset.err && !hint.dataset.load) quiet(); zoom(Math.exp(-Math.max(-160, Math.min(160, e.deltaY*(e.deltaMode ? 30 : 1)))*.0014), e.clientX, e.clientY); }, { passive:false });
 stage.addEventListener('keydown', e => { const k = { ArrowLeft:[40,0], ArrowRight:[-40,0], ArrowUp:[0,40], ArrowDown:[0,-40] }[e.key]; if(k){ e.preventDefault(); if(!over) anim++; turn(k[0], k[1]); }else if(e.key === '+' || e.key === '=') zoom(1.12); else if(e.key === '-') zoom(1/1.12); });
 for(const g of ['gesturestart','gesturechange']) document.addEventListener(g, e => e.preventDefault());
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cache.clear(); tex = old = null; });
 cv.addEventListener('webglcontextrestored', () => { cache.clear(); tex = old = null; if(setup() && last) go(pos || last[0], yaw, pitch, fov); });
-function fit(){ const n = stage.clientWidth < stage.clientHeight ? 92 : 74; if(n !== base){ fov = Math.max(35, Math.min(100, fov*n/base)); base = n; } for(const b of tags.children) b.w = b.offsetWidth; draw(); if(plan) plan.draw(); }
+function fit(){ const n = stage.clientWidth < stage.clientHeight ? 92 : 74; if(n !== base){ fov = Math.max(35, Math.min(100, fov*n/base)); base = n; } for(const b of tags.children) b.w = b.offsetWidth; draw(); if(plan) plan.relay(); }
 if(window.ResizeObserver) new ResizeObserver(fit).observe(stage); else addEventListener('resize', fit);
-if(window.ResizeObserver) new ResizeObserver(() => { if(plan) plan.draw(); }).observe($('roomcard'));   // the title card opened or closed: the room moves with it
+if(window.ResizeObserver) new ResizeObserver(() => { if(plan) plan.relay(); }).observe($('roomcard'));   // the title card opened or closed: the room moves with it
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
 base = fov = stage.clientWidth < stage.clientHeight ? 92 : 74;
 applyLang(); start();
 function start(){                                                // open on the overview; if it is not there in 8 seconds, start inside the room
   const id = ROOM.id, late = setTimeout(() => { if(inside === 'wait' && ROOM.id === id) view('entry'); }, 8000);
-  goOver().then(() => { clearTimeout(late); const L = Object.keys(ROOM.pts); (function next(){ const k = L.shift(); if(k && ROOM.id === id) load(url(k, 1)).catch(() => {}).then(() => setTimeout(next, 60)); })(); }, () => clearTimeout(late));
+  goOver().then(() => { clearTimeout(late); const L = Object.keys(ROOM.pts); setTimeout(function next(){ const k = L.shift(); if(k && ROOM.id === id) load(url(k, 1)).catch(() => {}).then(() => setTimeout(next, 60)); }, 2600); }, () => clearTimeout(late));
 }
 })();
 </script>
